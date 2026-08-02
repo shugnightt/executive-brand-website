@@ -1,12 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { HeroExperience, type HeroMediaSource } from "./components/hero-experience";
 
-type MediaSource = {
-  desktop: string;
-  mobile?: string;
-  alt: string;
-};
+type MediaSource = HeroMediaSource;
 
 type Project = {
   code: string;
@@ -221,12 +218,9 @@ function MediaPanel({
 }
 
 export default function Home() {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [projectIndex, setProjectIndex] = useState(0);
   const projectIndexRef = useRef(0);
   const projectTrack = useRef<HTMLDivElement>(null);
-
-  const closeMenu = () => setMenuOpen(false);
 
   const goToProject = (nextIndex: number) => {
     const bounded = Math.max(0, Math.min(projects.length - 1, nextIndex));
@@ -251,14 +245,6 @@ export default function Home() {
   };
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeMenu();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  useEffect(() => {
     const track = projectTrack.current;
     if (!track || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
@@ -274,91 +260,7 @@ export default function Home() {
         Перейти к содержанию
       </a>
 
-      <section className="hero" aria-labelledby="hero-title">
-        <header className="site-header">
-          <a className="wordmark" href="#top" aria-label="Ольга Белкова — наверх">
-            ОБ
-          </a>
-          <nav className="desktop-nav" aria-label="Основная навигация">
-            <a href="#profile">Профиль</a>
-            <a href="#directions">Направления</a>
-            <a href="#projects">Проекты</a>
-            <a href="#experience">Опыт</a>
-          </nav>
-          <a className="header-contact" href="#contacts">
-            Связаться <span aria-hidden="true">↗</span>
-          </a>
-          <button
-            className="menu-button"
-            type="button"
-            aria-controls="mobile-menu"
-            aria-expanded={menuOpen}
-            aria-label={menuOpen ? "Закрыть меню" : "Открыть меню"}
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span />
-            <span />
-          </button>
-        </header>
-
-        <div className="hero-layout">
-          <div className="hero-copy">
-            <p className="eyebrow">/ executive profile · Москва /</p>
-            <h1 id="hero-title">
-              <span>Ольга</span>
-              <span>Белкова</span>
-            </h1>
-            <p className="hero-lead">
-              Создаёт и развивает проекты на стыке образования, технологий, культуры,
-              социальной политики, ESG и развития человеческого потенциала.
-            </p>
-            <div className="hero-actions">
-              <a className="button button-primary" href="#projects">
-                Смотреть проекты <span aria-hidden="true">↓</span>
-              </a>
-              <a className="button button-quiet" href="/olga-belkova-cv.pdf" download>
-                Скачать CV <span aria-hidden="true">↘</span>
-              </a>
-            </div>
-          </div>
-
-          <MediaPanel
-            className="hero-media"
-            code="ОБ"
-            label="Главный портрет · 16:10 desktop и отдельный мобильный кроп"
-            image={siteImages.hero}
-          />
-
-          <div className="hero-roles" aria-label="Профессиональные роли">
-            <span>Директор по развитию</span>
-            <span>Руководитель стратегических проектов</span>
-            <span>ESG · развитие человеческого капитала</span>
-          </div>
-        </div>
-
-        <nav
-          id="mobile-menu"
-          className={`mobile-menu ${menuOpen ? "is-open" : ""}`}
-          aria-label="Мобильная навигация"
-          aria-hidden={!menuOpen}
-        >
-          <a href="#profile" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>
-            <span>01</span> Профиль
-          </a>
-          <a href="#directions" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>
-            <span>02</span> Направления
-          </a>
-          <a href="#projects" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>
-            <span>03</span> Проекты
-          </a>
-          <a href="#experience" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>
-            <span>04</span> Опыт
-          </a>
-          <a href="#contacts" onClick={closeMenu} tabIndex={menuOpen ? 0 : -1}>
-            <span>05</span> Контакты
-          </a>
-        </nav>
-      </section>
+      <HeroExperience image={siteImages.hero} menuImage={siteImages.profile ?? siteImages.hero} />
 
       <section className="profile section" id="profile" aria-labelledby="profile-title">
         <div className="section-label">

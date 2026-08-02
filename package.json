@@ -12,7 +12,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "next": "16.2.6",
+    "@fontsource-variable/manrope": "^5.3.0",
+    "next": "^16.2.12",
     "react": "19.2.6",
     "react-dom": "19.2.6"
   },
@@ -25,5 +26,5 @@
     "typescript": "5.9.3"
   },
   "type": "module",
-  "displayName": "\u041e\u043b\u044c\u0433\u0430 \u0411\u0435\u043b\u043a\u043e\u0432\u0430 \u2014 Executive Brand"
+  "displayName": "Ольга Белкова — Executive Brand"
 }
