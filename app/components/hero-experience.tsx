@@ -164,8 +164,7 @@ export function HeroExperience({ image, menuImage }: HeroExperienceProps) {
     <>
       <header className="site-header">
         <a className="header-expertise" href="#profile">
-          Специалист по стратегическому развитию, человеческому капиталу и социальным
-          инвестициям
+          Chief Strategy & Human Capital Officer
         </a>
 
         <a className="header-name" href="#top" aria-label="Ольга Белкова — наверх">
