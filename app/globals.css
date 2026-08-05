@@ -2216,7 +2216,7 @@ footer a {
   .menu-primary {
     top: 42%;
     width: 100%;
-    align-items: flex-start;
+    align-items: center;
     padding: 0 var(--gutter);
   }
 
@@ -2224,19 +2224,6 @@ footer a {
     font-size: clamp(2.7rem, 13.4vw, 4.8rem);
     line-height: 0.9;
     letter-spacing: -0.07em;
-  }
-
-  .menu-link-1,
-  .menu-link-2,
-  .menu-link-3,
-  .menu-link-4 {
-    margin-left: 0;
-  }
-
-  .menu-link-2,
-  .menu-link-4 {
-    align-self: flex-end;
-    text-align: right;
   }
 
   .menu-contacts {
