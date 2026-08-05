@@ -19,7 +19,7 @@
   --display: Satoshi, "Manrope Variable", "Helvetica Neue", Arial, sans-serif;
   --sans: Satoshi, "Manrope Variable", "Helvetica Neue", Arial, sans-serif;
   --gutter: clamp(1.25rem, 3.5vw, 4.75rem);
-  --section-space: clamp(5.5rem, 11vw, 10.5rem);
+  --section-space: clamp(3.5rem, 6vw, 6rem);
   --header-height: 4.25rem;
 }
 
@@ -30,6 +30,7 @@
 html {
   min-width: 20rem;
   scroll-behavior: smooth;
+  scroll-snap-type: y mandatory;
   background: var(--paper);
   color-scheme: dark;
 }
@@ -62,7 +63,9 @@ main {
 }
 
 section {
-  scroll-margin-top: 1rem;
+  scroll-margin-top: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 a {
@@ -161,7 +164,7 @@ summary:focus-visible {
 
 .header-expertise {
   max-width: 29rem;
-  font-size: clamp(0.5rem, 0.62vw, 0.68rem);
+  font-size: clamp(0.63rem, 0.72vw, 0.8rem);
   line-height: 1.18;
   letter-spacing: -0.01em;
   transition: opacity 180ms ease;
@@ -169,7 +172,7 @@ summary:focus-visible {
 
 .header-name {
   justify-self: center;
-  font-size: clamp(0.58rem, 0.68vw, 0.72rem);
+  font-size: clamp(0.7rem, 0.78vw, 0.84rem);
   font-weight: 600;
   letter-spacing: 0.045em;
   text-transform: uppercase;
@@ -188,7 +191,7 @@ summary:focus-visible {
   align-items: center;
   justify-self: end;
   gap: clamp(0.9rem, 1.6vw, 1.8rem);
-  font-size: clamp(0.52rem, 0.62vw, 0.68rem);
+  font-size: clamp(0.64rem, 0.72vw, 0.8rem);
   font-weight: 500;
   letter-spacing: 0.015em;
 }
@@ -647,7 +650,7 @@ summary:focus-visible {
   --profile-summary-blur: 3px;
   --profile-summary-y: 0.85rem;
   position: relative;
-  height: 620svh;
+  height: 360svh;
   background: var(--black);
   color: var(--white);
   scroll-margin-top: 0;
@@ -802,7 +805,7 @@ summary:focus-visible {
 
 .directions {
   position: relative;
-  padding-bottom: clamp(4.5rem, 7vw, 8rem);
+  padding-bottom: var(--section-space);
   background: var(--black);
   color: var(--white);
 }
@@ -815,14 +818,14 @@ summary:focus-visible {
   display: grid;
   width: 100%;
   max-width: 112rem;
-  min-height: clamp(30rem, 68svh, 48rem);
+  min-height: 0;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: auto auto;
   align-content: center;
   column-gap: clamp(1rem, 2vw, 2.25rem);
   row-gap: clamp(1.4rem, 3.2vh, 2.7rem);
   margin: 0 auto;
-  padding: clamp(4.5rem, 9vh, 7.5rem) 0;
+  padding: clamp(3rem, 6vh, 5rem) 0;
 }
 
 .directions-kicker {
@@ -1025,12 +1028,12 @@ summary:focus-visible {
   display: grid;
   width: 100%;
   max-width: 112rem;
-  min-height: clamp(18rem, 32svh, 26rem);
+  min-height: 0;
   grid-template-columns: minmax(0, 1.42fr) minmax(19rem, 0.58fr);
   align-items: end;
   gap: clamp(3rem, 7vw, 8rem);
   margin: 0 auto;
-  padding: clamp(3.5rem, 6vw, 6rem) var(--gutter) clamp(2.75rem, 4vw, 4rem);
+  padding: clamp(3rem, 5vw, 5rem) var(--gutter) clamp(2.25rem, 3.5vw, 3.5rem);
 }
 
 .projects-showcase-kicker {
@@ -1352,8 +1355,8 @@ summary:focus-visible {
     min-height: 0;
     grid-template-columns: minmax(0, 1.25fr) minmax(17rem, 0.75fr);
     gap: clamp(2rem, 5vw, 4rem);
-    padding-top: clamp(5rem, 9vw, 7rem);
-    padding-bottom: clamp(2.75rem, 5vw, 4rem);
+    padding-top: clamp(3rem, 6vw, 4.5rem);
+    padding-bottom: clamp(2rem, 4vw, 3rem);
   }
 
   .projects-showcase-header h2 {
@@ -1594,7 +1597,7 @@ summary:focus-visible {
   grid-template-columns: minmax(12rem, 0.38fr) minmax(0, 1.62fr);
   align-items: end;
   gap: 6vw;
-  margin: clamp(4.5rem, 9vw, 8rem) auto clamp(4rem, 8vw, 7rem);
+  margin: clamp(3rem, 5vw, 5rem) auto clamp(2.5rem, 4vw, 4rem);
 }
 
 .experience-title-row h2 {
@@ -1691,7 +1694,7 @@ summary:focus-visible {
   display: grid;
   max-width: 112rem;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: clamp(3.5rem, 7vw, 6rem) auto 0;
+  margin: clamp(2.5rem, 4vw, 4rem) auto 0;
   border-top: 1px solid var(--ink);
   border-bottom: 1px solid var(--ink);
 }
@@ -1717,7 +1720,7 @@ summary:focus-visible {
 }
 
 .achievement-grid h3 {
-  margin: clamp(3.5rem, 7vw, 6rem) 0 1rem;
+  margin: clamp(2rem, 4vw, 3.5rem) 0 1rem;
   font-family: var(--display);
   font-size: clamp(2.4rem, 3.6vw, 4.4rem);
   font-weight: 400;
@@ -1743,7 +1746,7 @@ summary:focus-visible {
   max-width: 112rem;
   grid-template-columns: minmax(0, 1.05fr) minmax(27rem, 0.75fr);
   gap: clamp(4rem, 9vw, 11rem);
-  margin: clamp(4.5rem, 9vw, 8rem) auto 0;
+  margin: clamp(3rem, 5vw, 5rem) auto 0;
 }
 
 .expertise-heading h2 {
@@ -1795,7 +1798,7 @@ summary:focus-visible {
 
 .recognition-block {
   max-width: 112rem;
-  margin: clamp(5rem, 10vw, 9rem) auto 0;
+  margin: clamp(3rem, 5vw, 5rem) auto 0;
   padding: clamp(2rem, 4vw, 4rem);
   background: var(--black-soft);
   color: var(--white);
@@ -1827,7 +1830,7 @@ summary:focus-visible {
 .recognition-timeline {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: clamp(3.5rem, 7vw, 6rem);
+  margin-top: clamp(2.5rem, 4vw, 4rem);
   border-top: 1px solid var(--line-light);
   border-bottom: 1px solid var(--line-light);
 }
@@ -1879,7 +1882,7 @@ summary:focus-visible {
   max-width: 112rem;
   grid-template-columns: minmax(12rem, 0.34fr) minmax(0, 1.66fr);
   gap: 5vw;
-  margin: clamp(4.5rem, 9vw, 8rem) auto 0;
+  margin: clamp(3rem, 5vw, 5rem) auto 0;
 }
 
 .international-hero h2 {
@@ -1906,7 +1909,7 @@ summary:focus-visible {
   display: grid;
   max-width: 112rem;
   grid-template-columns: 0.85fr 1.25fr 0.7fr;
-  margin: clamp(4rem, 8vw, 7rem) auto 0;
+  margin: clamp(2.5rem, 4vw, 4rem) auto 0;
   border-top: 1px solid var(--ink);
   border-bottom: 1px solid var(--ink);
 }
@@ -1948,7 +1951,7 @@ summary:focus-visible {
 
 .international blockquote {
   max-width: 100rem;
-  margin: clamp(5rem, 11vw, 10rem) auto 0;
+  margin: clamp(3rem, 5vw, 5rem) auto 0;
   padding-top: clamp(2.5rem, 5vw, 4rem);
   border-top: 1px solid var(--ink);
   font-family: var(--display);
@@ -1973,7 +1976,7 @@ summary:focus-visible {
   max-width: 112rem;
   grid-template-columns: minmax(0, 1.1fr) minmax(26rem, 0.9fr);
   gap: clamp(4rem, 9vw, 11rem);
-  margin: clamp(4.5rem, 9vw, 8rem) auto clamp(4rem, 8vw, 7rem);
+  margin: clamp(3rem, 5vw, 5rem) auto clamp(2.5rem, 4vw, 4rem);
 }
 
 .contacts-heading h2 {
@@ -2160,7 +2163,7 @@ footer a {
 @media (max-width: 48rem) {
   :root {
     --gutter: 1rem;
-    --section-space: 5rem;
+    --section-space: 3.5rem;
   }
 
   .section {
@@ -2196,7 +2199,7 @@ footer a {
 
   .header-name {
     justify-self: start;
-    font-size: 0.62rem;
+    font-size: 0.75rem;
   }
 
   .header-links {
@@ -2344,7 +2347,7 @@ footer a {
 
   .profile-story {
     --profile-title-blur: 4px;
-    height: 700svh;
+    height: 400svh;
   }
 
   .profile-story-frame {
@@ -2429,7 +2432,7 @@ footer a {
     grid-template-columns: 1fr;
     grid-template-rows: auto;
     gap: 1.5rem;
-    margin: 3.5rem 0 3rem;
+    margin: 2.5rem 0 2rem;
     padding: 0;
   }
 
@@ -2500,7 +2503,7 @@ footer a {
   .experience-title-row {
     grid-template-columns: 1fr;
     gap: 1.5rem;
-    margin: 3.5rem 0 3rem;
+    margin: 2.5rem 0 2rem;
   }
 
   .experience-title-row h2 {
@@ -2509,7 +2512,7 @@ footer a {
 
   .role-card {
     grid-template-columns: minmax(0, 1fr);
-    gap: 3rem;
+    gap: 2rem;
     padding: 1.2rem;
   }
 
@@ -2519,7 +2522,7 @@ footer a {
 
   .achievement-grid {
     grid-template-columns: 1fr;
-    margin-top: 3.5rem;
+    margin-top: 2.5rem;
   }
 
   .achievement-grid article,
@@ -2536,14 +2539,14 @@ footer a {
   }
 
   .achievement-grid h3 {
-    margin-top: 3rem;
+    margin-top: 2rem;
     font-size: 2.8rem;
   }
 
   .expertise-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 3.5rem;
-    margin-top: 3.5rem;
+    gap: 2.5rem;
+    margin-top: 2.5rem;
   }
 
   .expertise-heading h2 {
@@ -2561,7 +2564,7 @@ footer a {
   }
 
   .recognition-block {
-    margin-top: 4.5rem;
+    margin-top: 3rem;
     padding: 1.2rem;
   }
 
@@ -2576,7 +2579,7 @@ footer a {
 
   .recognition-timeline {
     grid-template-columns: 1fr;
-    margin-top: 3rem;
+    margin-top: 2rem;
   }
 
   .recognition-timeline article,
@@ -2599,7 +2602,7 @@ footer a {
   .international-hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.7rem;
-    margin-top: 3.5rem;
+    margin-top: 2.5rem;
   }
 
   .international-hero h2 {
@@ -2614,7 +2617,7 @@ footer a {
 
   .international-grid {
     grid-template-columns: minmax(0, 1fr);
-    margin-top: 3.5rem;
+    margin-top: 2.5rem;
   }
 
   .international-grid article,
@@ -2636,8 +2639,8 @@ footer a {
   }
 
   .international blockquote {
-    margin-top: 5rem;
-    padding-top: 2.5rem;
+    margin-top: 3rem;
+    padding-top: 2rem;
     font-size: clamp(3.3rem, 15vw, 4.7rem);
     text-align: left;
   }
@@ -2649,8 +2652,8 @@ footer a {
 
   .contacts-grid {
     grid-template-columns: 1fr;
-    gap: 4rem;
-    margin: 3.5rem 0 4.5rem;
+    gap: 2.5rem;
+    margin: 2.5rem 0 3rem;
   }
 
   .contacts-heading h2 {
