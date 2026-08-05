@@ -16,11 +16,10 @@ export type HeroMediaSource = {
 
 type HeroExperienceProps = {
   image?: HeroMediaSource;
-  menuImage?: HeroMediaSource;
 };
 
 const menuItems = [
-  { label: "Главная страница", href: "#top" },
+  { label: "Главная", href: "#top" },
   { label: "Проекты", href: "#projects" },
   { label: "Обо мне", href: "#profile" },
   { label: "Контакты", href: "#contacts" },
@@ -48,7 +47,7 @@ function Portrait({ image, className = "" }: { image?: HeroMediaSource; classNam
   );
 }
 
-export function HeroExperience({ image, menuImage }: HeroExperienceProps) {
+export function HeroExperience({ image }: HeroExperienceProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -212,8 +211,6 @@ export function HeroExperience({ image, menuImage }: HeroExperienceProps) {
             Закрыть
           </button>
         </div>
-
-        <Portrait image={menuImage} className="menu-portrait" />
 
         <nav className="menu-primary" aria-label="Разделы сайта">
           {menuItems.map((item, index) => (

@@ -295,23 +295,6 @@ summary:focus-visible {
   opacity: 0.55;
 }
 
-.menu-portrait {
-  position: absolute;
-  z-index: 1;
-  top: 10vh;
-  right: 16vw;
-  width: clamp(13rem, 24vw, 28rem);
-  height: min(48vh, 37rem);
-  filter: grayscale(1) contrast(1.04);
-  opacity: 0.74;
-  transform: translateY(2rem) scale(0.96);
-  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1) 180ms, opacity 500ms ease;
-}
-
-.fullscreen-menu.is-open .menu-portrait {
-  transform: translateY(0) scale(1);
-}
-
 .menu-primary {
   display: flex;
   position: absolute;
@@ -326,12 +309,12 @@ summary:focus-visible {
 
 .menu-link {
   display: block;
-  overflow: hidden;
+  overflow: visible;
   color: var(--white);
   font-family: var(--display);
   font-size: clamp(3.6rem, 8.2vw, 8.5rem);
   font-weight: 300;
-  line-height: 0.82;
+  line-height: 0.9;
   letter-spacing: -0.075em;
   opacity: 0;
   transform: translateY(2rem);
@@ -365,7 +348,7 @@ summary:focus-visible {
 }
 
 .menu-link:hover span {
-  transform: translateX(0.2em);
+  transform: translateX(0.1em);
 }
 
 .menu-contacts {
@@ -382,6 +365,10 @@ summary:focus-visible {
   font-weight: 300;
   letter-spacing: -0.025em;
   text-transform: uppercase;
+}
+
+.menu-contacts a[href^="mailto:"] {
+  text-transform: none;
 }
 
 .menu-socials {
@@ -2226,14 +2213,6 @@ footer a {
     font-size: 0.6rem;
   }
 
-  .menu-portrait {
-    top: 17vh;
-    right: 5vw;
-    width: clamp(10rem, 48vw, 18rem);
-    height: 38vh;
-    opacity: 0.58;
-  }
-
   .menu-primary {
     top: 42%;
     width: 100%;
@@ -2542,7 +2521,7 @@ footer a {
   }
 
   .role-card {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 3rem;
     padding: 1.2rem;
   }
@@ -2575,7 +2554,7 @@ footer a {
   }
 
   .expertise-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 3.5rem;
     margin-top: 3.5rem;
   }
@@ -2586,7 +2565,7 @@ footer a {
   }
 
   .expertise-list li {
-    grid-template-columns: 2.2rem 1fr;
+    grid-template-columns: 2.2rem minmax(0, 1fr);
     gap: 0.8rem;
   }
 
@@ -2631,7 +2610,7 @@ footer a {
   }
 
   .international-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.7rem;
     margin-top: 3.5rem;
   }
@@ -2647,7 +2626,7 @@ footer a {
   }
 
   .international-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     margin-top: 3.5rem;
   }
 
@@ -2733,7 +2712,7 @@ footer a {
   .experience-title-row h2,
   .expertise-heading h2,
   .international-hero h2 {
-    font-size: 3.5rem;
+    font-size: clamp(2.85rem, 14vw, 3.3rem);
   }
 
   .contact-list a {
@@ -2835,7 +2814,7 @@ footer a {
   }
 }
 
-@media (max-height: 32rem) {
+@media (max-height: 40rem) {
   .profile-story {
     height: auto;
   }
@@ -2868,6 +2847,15 @@ footer a {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .hero {
+    height: auto;
+    min-height: 100svh;
+  }
+
+  .hero-stage {
+    position: relative;
   }
 
   .profile-story {

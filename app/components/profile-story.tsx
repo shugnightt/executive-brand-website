@@ -46,7 +46,7 @@ export function ProfileStory() {
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const narrowScreen = window.matchMedia("(max-width: 48rem)");
-    const shortViewport = window.matchMedia("(max-height: 32rem)");
+    const shortViewport = window.matchMedia("(max-height: 40rem)");
     let frame = 0;
 
     const setMetricValue = (index: number, value: number) => {

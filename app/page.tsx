@@ -51,7 +51,7 @@ export default function Home() {
         Перейти к содержанию
       </a>
 
-      <HeroExperience image={siteImages.hero} menuImage={siteImages.profile ?? siteImages.hero} />
+      <HeroExperience image={siteImages.hero} />
 
       <ProfileStory />
 
