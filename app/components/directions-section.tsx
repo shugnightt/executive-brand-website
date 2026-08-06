@@ -88,7 +88,7 @@ export function DirectionsSection() {
       aria-labelledby="directions-title"
     >
       <div className="section-label directions-label">
-        <span>/ направления работы /</span>
+        <span>направления работы</span>
         <span>02</span>
       </div>
 

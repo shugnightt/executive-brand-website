@@ -253,7 +253,7 @@ export function HeroExperience({ image }: HeroExperienceProps) {
         <div className="hero-stage">
           <div className="hero-layout">
             <div className="hero-copy">
-              <p className="eyebrow hero-eyebrow">/ стратегическое развитие · Москва /</p>
+              <p className="eyebrow hero-eyebrow">стратегическое развитие · Москва</p>
               <h1 id="hero-title">
                 <span>Ольга</span>
                 <span>Белкова</span>
