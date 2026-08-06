@@ -1,5 +1,7 @@
 import { DirectionsSection } from "./components/directions-section";
+import { ExperienceSection } from "./components/experience-section";
 import { HeroExperience, type HeroMediaSource } from "./components/hero-experience";
+import { HorizontalJourney } from "./components/horizontal-journey";
 import { ProfileStory } from "./components/profile-story";
 import {
   ProjectsShowcase,
@@ -53,73 +55,13 @@ export default function Home() {
 
       <HeroExperience image={siteImages.hero} />
 
-      <ProfileStory />
-
-      <DirectionsSection />
+      <HorizontalJourney>
+        <ProfileStory />
+        <DirectionsSection />
+        <ExperienceSection />
+      </HorizontalJourney>
 
       <ProjectsShowcase images={siteImages.projects} />
-
-      <section className="experience section" id="experience" aria-labelledby="experience-title">
-        <div className="section-label">
-          <span>профессиональный опыт</span>
-          <span>04</span>
-        </div>
-
-        <div className="experience-title-row">
-          <p className="eyebrow">Москва · 2013 — настоящее время</p>
-          <h2 id="experience-title">13+ лет системной работы с молодёжью.</h2>
-        </div>
-
-        <article className="role-card">
-          <div className="role-title">
-            <span>Председатель Правления</span>
-            <h3>
-              Центр духовного и патриотического воспитания молодёжи «Подросток»
-            </h3>
-          </div>
-          <div className="role-copy">
-            <p>
-              Стратегическое руководство организацией, реализующей проекты в сфере
-              воспитания, образования, наставничества, культуры, социальной адаптации и
-              развития молодёжи.
-            </p>
-            <details>
-              <summary>Основные направления работы</summary>
-              <ul>
-                <li>Разработка стратегии развития организации</li>
-                <li>Управление социальными, образовательными и культурными проектами</li>
-                <li>Формирование команд специалистов, экспертов и волонтёров</li>
-                <li>Развитие партнёрств с государством, образованием, бизнесом и НКО</li>
-                <li>Организация конференций, форумов, выставок, концертов и мероприятий</li>
-              </ul>
-            </details>
-          </div>
-        </article>
-
-        <div className="achievement-grid">
-          <article>
-            <span>01</span>
-            <h3>Система поддержки</h3>
-            <p>Создана комплексная система наставничества, воспитания и поддержки детей и молодёжи.</p>
-          </article>
-          <article>
-            <span>02</span>
-            <h3>Ранняя профилактика</h3>
-            <p>
-              Разработана модель поддержки через вовлечение подростков в образовательную,
-              творческую и общественно значимую среду.
-            </p>
-          </article>
-          <article>
-            <span>03</span>
-            <h3>Партнёрское сообщество</h3>
-            <p>
-              Объединены кадетские корпуса, школы, колледжи, вузы, социальные и культурные
-              учреждения, педагоги, психологи и эксперты.
-            </p>
-          </article>
-        </div>
-      </section>
 
       <section className="expertise section" aria-labelledby="expertise-title">
         <div className="section-label">

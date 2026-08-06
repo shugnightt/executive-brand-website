@@ -244,6 +244,10 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
     let running = false;
     let inViewport = true;
     let lastFrameTime = performance.now();
+    let activePointerId: number | null = null;
+    let lastPointerX = 0;
+    let lastPointerTime = 0;
+    let dragVelocity = 0;
 
     const geometries = new Set<THREE.BufferGeometry>();
     const materials = new Set<THREE.Material>();
@@ -380,13 +384,72 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
           renderer.render(scene, camera);
         };
 
+        const endDrag = (pointerId?: number) => {
+          if (activePointerId === null) return;
+          if (pointerId !== undefined && pointerId !== activePointerId) return;
+
+          if (container.hasPointerCapture(activePointerId)) {
+            container.releasePointerCapture(activePointerId);
+          }
+          activePointerId = null;
+          delete container.dataset.dragging;
+          if (motionPreference.matches) dragVelocity = 0;
+        };
+
+        const handlePointerDown = (event: PointerEvent) => {
+          if (event.pointerType === "mouse" && event.button !== 0) return;
+          activePointerId = event.pointerId;
+          lastPointerX = event.clientX;
+          lastPointerTime = performance.now();
+          dragVelocity = 0;
+          container.dataset.dragging = "true";
+          container.setPointerCapture(event.pointerId);
+        };
+
+        const handlePointerMove = (event: PointerEvent) => {
+          if (event.pointerId !== activePointerId) return;
+
+          const now = performance.now();
+          const elapsed = Math.max((now - lastPointerTime) / 1000, 1 / 120);
+          const deltaRotation = (event.clientX - lastPointerX) * 0.0052;
+          spinnerGroup.rotation.y =
+            (spinnerGroup.rotation.y + deltaRotation) % FULL_CIRCLE;
+
+          const sampledVelocity = THREE.MathUtils.clamp(
+            deltaRotation / elapsed,
+            -0.65,
+            0.65,
+          );
+          dragVelocity = THREE.MathUtils.lerp(dragVelocity, sampledVelocity, 0.28);
+          lastPointerX = event.clientX;
+          lastPointerTime = now;
+          renderOnce();
+        };
+
+        const handlePointerUp = (event: PointerEvent) => endDrag(event.pointerId);
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          dragVelocity = 0;
+          spinnerGroup.rotation.y =
+            (spinnerGroup.rotation.y + (event.key === "ArrowLeft" ? 0.18 : -0.18)) %
+            FULL_CIRCLE;
+          renderOnce();
+        };
+
         const animate = (time: number) => {
           if (!renderer) return;
           const delta = Math.min(Math.max((time - lastFrameTime) / 1000, 0), 0.05);
           lastFrameTime = time;
 
-          spinnerGroup.rotation.y =
-            (spinnerGroup.rotation.y - ROTATION_SPEED * delta) % FULL_CIRCLE;
+          if (activePointerId === null) {
+            spinnerGroup.rotation.y =
+              (spinnerGroup.rotation.y + (-ROTATION_SPEED + dragVelocity) * delta) %
+              FULL_CIRCLE;
+            dragVelocity *= Math.exp(-4.2 * delta);
+            if (Math.abs(dragVelocity) < 0.002) dragVelocity = 0;
+          }
 
           renderOnce();
         };
@@ -459,6 +522,11 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
         document.addEventListener("visibilitychange", handleVisibility);
         motionPreference.addEventListener("change", handleMotionPreference);
         canvas.addEventListener("webglcontextlost", handleContextLost);
+        container.addEventListener("pointerdown", handlePointerDown);
+        container.addEventListener("pointermove", handlePointerMove);
+        container.addEventListener("pointerup", handlePointerUp);
+        container.addEventListener("pointercancel", handlePointerUp);
+        container.addEventListener("keydown", handleKeyDown);
 
         updateAnimationLoop();
         if (!disposed) setRenderState("ready");
@@ -468,6 +536,12 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
           document.removeEventListener("visibilitychange", handleVisibility);
           motionPreference.removeEventListener("change", handleMotionPreference);
           canvas.removeEventListener("webglcontextlost", handleContextLost);
+          container.removeEventListener("pointerdown", handlePointerDown);
+          container.removeEventListener("pointermove", handlePointerMove);
+          container.removeEventListener("pointerup", handlePointerUp);
+          container.removeEventListener("pointercancel", handlePointerUp);
+          container.removeEventListener("keydown", handleKeyDown);
+          endDrag();
         };
       } catch {
         disposeResources();
@@ -499,6 +573,9 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
       ref={containerRef}
       className="profile-story-cylinder"
       data-render-state={renderState}
+      role="group"
+      aria-label="Показатели масштаба. Перетаскивайте по горизонтали или используйте стрелки, чтобы вращать."
+      tabIndex={0}
     >
       <canvas ref={canvasRef} className="profile-story-cylinder-canvas" aria-hidden="true" />
 

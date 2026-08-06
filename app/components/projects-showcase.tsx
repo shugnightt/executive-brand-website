@@ -124,7 +124,12 @@ export function ProjectsShowcase({ images = {} }: { images?: ProjectMediaMap }) 
     >
       <header className="projects-showcase-header" data-project-reveal>
         <div>
-          <p className="projects-showcase-kicker">Авторские и стратегические проекты</p>
+          <div className="projects-showcase-meta">
+            <p className="projects-showcase-kicker">Авторские и стратегические проекты</p>
+            <span className="projects-showcase-number" aria-hidden="true">
+              04
+            </span>
+          </div>
           <h2 id="projects-title">Проекты</h2>
         </div>
         <p className="projects-showcase-intro">
