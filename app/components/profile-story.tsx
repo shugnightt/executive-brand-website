@@ -16,7 +16,7 @@ export function ProfileStory() {
     <section className="profile-story" id="profile" aria-labelledby="profile-title">
       <div className="profile-story-frame">
         <div className="section-label profile-story-label">
-          <span>/ профессиональный профиль /</span>
+          <span>профессиональный профиль</span>
           <span>01</span>
         </div>
 
@@ -27,23 +27,38 @@ export function ProfileStory() {
         </h2>
 
         <div className="profile-story-grid">
+          <div className="profile-story-expertise">
+            <h3 className="profile-story-statement" id="profile-expertise-title">
+              Многолетний опыт руководства
+            </h3>
+
+            <ul
+              className="profile-story-expertise-list"
+              aria-labelledby="profile-expertise-title"
+            >
+              <li>
+                <strong>управления организациями</strong>
+              </li>
+              <li>
+                <strong>международными проектами</strong>
+              </li>
+              <li>
+                <strong>
+                  образовательными, культурными и социально значимыми инициативами
+                </strong>
+              </li>
+            </ul>
+          </div>
+
           <div className="profile-story-metrics-block">
             <KineticTextCylinder metrics={profileMetrics} />
           </div>
 
-          <div className="profile-story-copy">
-            <p className="profile-story-statement">
-              Руководитель стратегических проектов с опытом управления организациями,
-              международными проектами, образовательными, культурными и социально
-              значимыми инициативами.
-            </p>
-
-            <p className="profile-story-summary">
-              <strong>Опыт полного цикла.</strong>
-              Концепция, стратегия, команда, партнёрская экосистема, взаимодействие с
-              органами власти и экспертным сообществом, масштабирование.
-            </p>
-          </div>
+          <p className="profile-story-summary">
+            <strong>Опыт полного цикла.</strong>
+            Концепция, стратегия, команда, партнёрская экосистема, взаимодействие с
+            органами власти и экспертным сообществом, масштабирование.
+          </p>
         </div>
       </div>
     </section>

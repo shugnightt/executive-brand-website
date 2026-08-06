@@ -25,10 +25,10 @@ type CylinderFadeUniforms = {
 
 const BACKGROUND = 0x050505;
 const FULL_CIRCLE = Math.PI * 2;
-const CYLINDER_RADIUS = 5.5;
+const CYLINDER_RADIUS = 5.225;
 const VALUE_CURVE_RADIUS = 7.25;
 const MAX_VALUE_WIDTH = 5.25;
-const ROTATION_SPEED = 0.145;
+const ROTATION_SPEED = 0.1566;
 const FADE_START = 0.309016994;
 const FADE_END = 0.669130606;
 
@@ -367,11 +367,6 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
 
         const cylinderCenter = fadeUniforms.center.value;
         const cylinderAxis = fadeUniforms.axis.value;
-        const targetPointer = new THREE.Vector2();
-        const currentPointer = new THREE.Vector2();
-        const targetCamera = new THREE.Vector2();
-        const currentCamera = new THREE.Vector2();
-
         const updateFadeReference = () => {
           tiltGroup.updateMatrixWorld(true);
           cylinderCenter.setFromMatrixPosition(tiltGroup.matrixWorld);
@@ -392,14 +387,6 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
 
           spinnerGroup.rotation.y =
             (spinnerGroup.rotation.y - ROTATION_SPEED * delta) % FULL_CIRCLE;
-
-          const inertia = 1 - Math.exp(-delta * 4.8);
-          currentPointer.lerp(targetPointer, inertia);
-          currentCamera.lerp(targetCamera, inertia);
-          tiltGroup.rotation.x = currentPointer.y;
-          tiltGroup.rotation.z = currentPointer.x;
-          camera.position.x = currentCamera.x;
-          camera.position.y = currentCamera.y;
 
           renderOnce();
         };
@@ -435,37 +422,15 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
           camera.position.z = aspect < 0.9 ? 16.25 : aspect < 1.2 ? 14.75 : 13.5;
           camera.updateProjectionMatrix();
 
-          const scale = width < 430 ? 0.78 : width < 700 ? 0.9 : 1;
+          const widthScale = width < 430 ? 0.78 : width < 700 ? 0.9 : 1;
+          const compactHeightScale = THREE.MathUtils.clamp(260 / height, 1, 1.55);
+          const scale = Math.min(widthScale * compactHeightScale, 1.2);
           tiltGroup.scale.setScalar(scale);
           renderOnce();
         };
 
-        const handlePointerMove = (event: PointerEvent) => {
-          if (motionPreference.matches || event.pointerType === "touch") return;
-          const normalizedX = (event.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
-          const normalizedY = (event.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
-
-          targetPointer.set(-normalizedX * 0.032, normalizedY * 0.06);
-          targetCamera.set(normalizedX * 0.2, -normalizedY * 0.14);
-        };
-
-        const resetPointer = () => {
-          targetPointer.set(0, 0);
-          targetCamera.set(0, 0);
-        };
-
         const handleVisibility = () => updateAnimationLoop();
-        const handleMotionPreference = () => {
-          if (motionPreference.matches) {
-            resetPointer();
-            currentPointer.set(0, 0);
-            currentCamera.set(0, 0);
-            tiltGroup.rotation.set(0, 0, 0);
-            camera.position.x = 0;
-            camera.position.y = 0;
-          }
-          updateAnimationLoop();
-        };
+        const handleMotionPreference = () => updateAnimationLoop();
 
         const handleContextLost = (event: Event) => {
           event.preventDefault();
@@ -490,8 +455,6 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
         );
         intersectionObserver.observe(container);
 
-        window.addEventListener("pointermove", handlePointerMove, { passive: true });
-        window.addEventListener("blur", resetPointer);
         window.addEventListener("resize", resize, { passive: true });
         document.addEventListener("visibilitychange", handleVisibility);
         motionPreference.addEventListener("change", handleMotionPreference);
@@ -501,8 +464,6 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
         if (!disposed) setRenderState("ready");
 
         return () => {
-          window.removeEventListener("pointermove", handlePointerMove);
-          window.removeEventListener("blur", resetPointer);
           window.removeEventListener("resize", resize);
           document.removeEventListener("visibilitychange", handleVisibility);
           motionPreference.removeEventListener("change", handleMotionPreference);

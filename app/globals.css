@@ -644,6 +644,7 @@ summary:focus-visible {
 .profile-story {
   position: relative;
   min-height: 100svh;
+  overflow: clip;
   background: var(--black);
   color: var(--white);
   scroll-margin-top: 0;
@@ -666,32 +667,44 @@ summary:focus-visible {
 }
 
 .profile-story-title {
-  max-width: 78rem;
+  max-width: none;
   margin: 0;
   font-family: var(--display);
   font-size: clamp(3.2rem, 5vw, 6.45rem);
   font-weight: 400;
   line-height: 0.94;
   letter-spacing: -0.06em;
-  text-wrap: balance;
+  white-space: nowrap;
+}
+
+.profile-story-title br {
+  display: block;
 }
 
 .profile-story-grid {
   display: grid;
-  min-height: clamp(27rem, 53vh, 42rem);
+  min-height: 0;
   grid-template-columns: minmax(0, 0.9fr) minmax(30rem, 1.1fr);
-  grid-template-areas: "copy visual";
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "expertise visual"
+    "summary visual";
   align-items: stretch;
-  gap: clamp(3rem, 7vw, 9rem);
+  column-gap: clamp(3rem, 7vw, 9rem);
+  row-gap: clamp(1.25rem, 2.4vh, 2rem);
 }
 
-.profile-story-copy {
+.profile-story-expertise {
   display: flex;
+  width: min(100%, 46rem);
   min-width: 0;
-  grid-area: copy;
+  grid-area: expertise;
   flex-direction: column;
-  justify-content: center;
-  gap: clamp(1.65rem, 3.2vh, 2.6rem);
+  align-items: flex-start;
+  align-self: end;
+  justify-self: center;
+  gap: clamp(1.1rem, 2.4vh, 1.8rem);
+  text-align: left;
 }
 
 .profile-story-metrics-block {
@@ -705,7 +718,7 @@ summary:focus-visible {
   display: grid;
   width: 100%;
   height: 100%;
-  min-height: 27rem;
+  min-height: 0;
   place-items: center;
   overflow: hidden;
   isolation: isolate;
@@ -774,17 +787,65 @@ summary:focus-visible {
 }
 
 .profile-story-statement {
-  max-width: 45rem;
   margin: 0;
-  font-family: var(--display);
-  font-size: clamp(1.45rem, 2.05vw, 2.65rem);
+  color: rgba(255, 255, 255, 0.52);
+  font-family: var(--sans);
+  font-size: clamp(0.65rem, 0.66vw, 0.75rem);
   font-weight: 600;
-  line-height: 1.12;
+  line-height: 1.35;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.profile-story-expertise-list {
+  display: flex;
+  width: 100%;
+  max-width: 43rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(0.62rem, 1.45vh, 1rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-story-expertise-list li {
+  width: 100%;
+  padding: 0.08rem 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-family: var(--display);
+  font-size: clamp(1.32rem, 1.55vw, 1.95rem);
+  line-height: 1.06;
   letter-spacing: -0.035em;
+  text-align: left;
   text-wrap: pretty;
+  transform-origin: left center;
+  transition:
+    color 220ms ease,
+    opacity 220ms ease,
+    transform 300ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.profile-story-expertise-list strong {
+  font-weight: 400;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .profile-story-expertise-list:hover li {
+    opacity: 0.4;
+  }
+
+  .profile-story-expertise-list li:hover {
+    color: var(--white);
+    opacity: 1;
+    transform: translateX(0.38rem) scale(1.02);
+  }
 }
 
 .profile-story-summary {
+  grid-area: summary;
+  align-self: start;
   max-width: 40rem;
   margin: 0;
   padding-top: clamp(1.1rem, 2vh, 1.6rem);
@@ -2093,6 +2154,61 @@ footer a {
 
 /* Mid-size screens */
 
+@media (max-width: 90rem) {
+  .profile-story-frame {
+    min-height: 100svh;
+    grid-template-rows: auto auto auto;
+    gap: clamp(1rem, 2.3vh, 1.75rem);
+    padding-top: calc(var(--header-height) + clamp(0.75rem, 1.8vh, 1.25rem));
+    padding-bottom: clamp(1.5rem, 3vh, 2.5rem);
+  }
+
+  .profile-story-title {
+    font-size: clamp(2.75rem, 5.25vw, 4.75rem);
+  }
+
+  .profile-story-grid {
+    width: min(100%, 72rem);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto clamp(14rem, 31svh, 21rem) auto;
+    grid-template-areas:
+      "expertise"
+      "visual"
+      "summary";
+    justify-self: center;
+    gap: clamp(0.9rem, 2vh, 1.5rem);
+  }
+
+  .profile-story-expertise {
+    display: grid;
+    width: min(100%, 64rem);
+    grid-template-columns: 13rem minmax(0, 1fr);
+    align-items: start;
+    align-self: auto;
+    column-gap: clamp(2.5rem, 5vw, 5rem);
+    row-gap: 0;
+  }
+
+  .profile-story-statement {
+    padding-top: 0.32rem;
+    font-size: clamp(0.63rem, 0.78vw, 0.72rem);
+  }
+
+  .profile-story-expertise-list {
+    max-width: none;
+  }
+
+  .profile-story-expertise-list li {
+    font-size: clamp(1.4rem, 2.15vw, 2.15rem);
+  }
+
+  .profile-story-summary {
+    width: min(100%, 48rem);
+    max-width: none;
+    justify-self: center;
+  }
+}
+
 @media (max-width: 72rem) {
   .site-header {
     grid-template-columns: minmax(11rem, 1fr) auto minmax(11rem, 1fr);
@@ -2108,11 +2224,6 @@ footer a {
 
   .hero-copy h1 {
     font-size: clamp(5.4rem, 9.5vw, 7.7rem);
-  }
-
-  .profile-story-grid {
-    grid-template-columns: minmax(0, 0.82fr) minmax(25rem, 1.18fr);
-    gap: clamp(2.5rem, 5vw, 4.5rem);
   }
 
   .directions-intro {
@@ -2164,31 +2275,9 @@ footer a {
 }
 
 @media (max-width: 64rem) {
-  .profile-story-frame {
-    grid-template-rows: auto auto auto;
-  }
-
-  .profile-story-grid {
-    min-height: 0;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "visual"
-      "copy";
-    gap: clamp(2rem, 4.5vw, 3rem);
-  }
-
-  .profile-story-copy {
-    gap: clamp(1.35rem, 2.7vw, 2rem);
-  }
-
-  .profile-story-cylinder {
-    height: clamp(24rem, 46vw, 31rem);
-    min-height: 0;
-  }
-
-  .profile-story-statement,
-  .profile-story-summary {
-    max-width: 48rem;
+  .profile-story-expertise {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    column-gap: clamp(2rem, 4.5vw, 3rem);
   }
 }
 
@@ -2380,15 +2469,15 @@ footer a {
   }
 
   .profile-story {
-    min-height: 100svh;
+    min-height: auto;
   }
 
   .profile-story-frame {
-    min-height: 100svh;
+    min-height: auto;
     grid-template-rows: auto auto auto;
-    gap: clamp(1.5rem, 3.5vh, 2.25rem);
-    padding: calc(var(--header-height) + 0.7rem) var(--gutter)
-      max(2.5rem, env(safe-area-inset-bottom));
+    gap: clamp(0.75rem, 1.8svh, 1rem);
+    padding: calc(var(--header-height) + 0.75rem) var(--gutter)
+      max(1.5rem, env(safe-area-inset-bottom));
   }
 
   .profile-story-label {
@@ -2397,27 +2486,31 @@ footer a {
 
   .profile-story-title {
     margin: 0;
-    font-size: clamp(2.65rem, 11.5vw, 4.5rem);
+    font-size: clamp(1.45rem, 7.2vw, 3.45rem);
     line-height: 0.95;
-    letter-spacing: -0.052em;
+    letter-spacing: -0.047em;
   }
 
   .profile-story-grid {
-    min-height: 0;
+    width: 100%;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto clamp(8.5rem, 24svh, 12.5rem) auto;
     grid-template-areas:
+      "expertise"
       "visual"
-      "copy";
-    gap: clamp(1.8rem, 5vh, 3rem);
+      "summary";
+    gap: clamp(0.7rem, 1.6svh, 0.95rem);
   }
 
-  .profile-story-copy {
-    gap: 1.25rem;
+  .profile-story-expertise {
+    display: flex;
+    width: 100%;
+    gap: clamp(0.72rem, 1.5svh, 1rem);
   }
 
   .profile-story-cylinder {
     width: 100%;
-    height: clamp(23rem, 68vw, 31rem);
+    height: 100%;
     min-height: 0;
   }
 
@@ -2431,18 +2524,24 @@ footer a {
   }
 
   .profile-story-statement {
-    max-width: 38rem;
     margin: 0;
-    font-size: clamp(1.25rem, 5.8vw, 1.8rem);
-    line-height: 1.14;
+    padding-top: 0;
+    font-size: clamp(0.58rem, 2.55vw, 0.68rem);
+    line-height: 1.35;
+  }
+
+  .profile-story-expertise-list li {
+    padding: 0;
+    font-size: clamp(1.08rem, 4.8vw, 1.45rem);
+    line-height: 1.08;
   }
 
   .profile-story-summary {
-    max-width: 34rem;
+    width: 100%;
     margin: 0;
-    padding-top: 1rem;
-    font-size: clamp(0.7rem, 3vw, 0.86rem);
-    line-height: 1.45;
+    padding-top: clamp(0.65rem, 1.3svh, 0.85rem);
+    font-size: clamp(0.66rem, 2.65vw, 0.8rem);
+    line-height: 1.4;
   }
 
   .directions-intro {
@@ -2734,6 +2833,7 @@ footer a {
 
 @media (min-width: 48.01rem) and (max-height: 46rem) {
   .profile-story-frame {
+    gap: clamp(0.6rem, 1.6vh, 1rem);
     padding-top: calc(var(--header-height) + 0.55rem);
     padding-bottom: 0.55rem;
   }
@@ -2743,16 +2843,16 @@ footer a {
   }
 
   .profile-story-grid {
-    min-height: 24rem;
+    min-height: 0;
   }
 
   .profile-story-cylinder {
-    min-height: 24rem;
+    min-height: 0;
   }
 
   .profile-story-statement {
-    font-size: clamp(1.2rem, 1.8vw, 1.8rem);
-    line-height: 1.1;
+    font-size: clamp(1.05rem, 1.8vw, 1.7rem);
+    line-height: 1;
   }
 
   .profile-story-summary {
@@ -2782,38 +2882,37 @@ footer a {
 
 @media (max-width: 48rem) and (max-height: 44rem) {
   .profile-story-frame {
+    gap: clamp(0.4rem, 1.25svh, 0.7rem);
     padding-top: calc(var(--header-height) + 0.35rem);
     padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
   }
 
-  .profile-story-title {
-    font-size: clamp(2.15rem, 9.8vw, 3rem);
-  }
-
-  .profile-story-cylinder {
-    height: clamp(19rem, 58vw, 24rem);
-  }
-
-  .profile-story-statement {
-    font-size: clamp(1.1rem, 4.7vw, 1.45rem);
-    line-height: 1.13;
-  }
-
-  .profile-story-summary {
-    font-size: clamp(0.64rem, 2.55vw, 0.76rem);
-    line-height: 1.4;
+  .profile-story-grid {
+    grid-template-rows: auto 8.5rem auto;
   }
 }
 
 @media (max-height: 40rem) {
-  .profile-story {
-    min-height: auto;
-  }
-
   .profile-story-frame {
-    min-height: auto;
-    padding-top: calc(var(--header-height) + 1rem);
-    padding-bottom: clamp(2rem, 8vh, 4rem);
+    padding-top: calc(var(--header-height) + 0.25rem);
+    padding-bottom: max(0.3rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 48rem) and (max-height: 40rem) {
+  .profile-story-grid {
+    grid-template-rows: auto 8rem auto;
+  }
+}
+
+@media (max-width: 48rem) and (max-height: 40rem) and (orientation: landscape) {
+  .profile-story-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 8rem auto;
+    grid-template-areas:
+      "expertise"
+      "visual"
+      "summary";
   }
 }
 
@@ -2831,14 +2930,8 @@ footer a {
     position: relative;
   }
 
-  .profile-story {
-    min-height: auto;
-  }
-
   .profile-story-frame {
-    min-height: auto;
-    padding-top: calc(var(--header-height) + 2rem);
-    padding-bottom: var(--section-space);
+    min-height: 0;
   }
 
   *,

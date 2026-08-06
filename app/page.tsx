@@ -61,7 +61,7 @@ export default function Home() {
 
       <section className="experience section" id="experience" aria-labelledby="experience-title">
         <div className="section-label">
-          <span>/ профессиональный опыт /</span>
+          <span>профессиональный опыт</span>
           <span>04</span>
         </div>
 
@@ -123,7 +123,7 @@ export default function Home() {
 
       <section className="expertise section" aria-labelledby="expertise-title">
         <div className="section-label">
-          <span>/ экспертная и общественная деятельность /</span>
+          <span>экспертная и общественная деятельность</span>
           <span>05</span>
         </div>
 
@@ -149,7 +149,7 @@ export default function Home() {
 
         <div className="recognition-block" aria-labelledby="recognition-title">
           <div className="recognition-heading">
-            <span>/ общественное признание /</span>
+            <span>общественное признание</span>
             <h3 id="recognition-title">Отмеченная работа.</h3>
           </div>
           <div className="recognition-timeline">
@@ -169,7 +169,7 @@ export default function Home() {
 
       <section className="international section" aria-labelledby="international-title">
         <div className="section-label">
-          <span>/ международный опыт и образование /</span>
+          <span>международный опыт и образование</span>
           <span>06</span>
         </div>
 
@@ -211,7 +211,7 @@ export default function Home() {
 
       <section className="contacts" id="contacts" aria-labelledby="contacts-title">
         <div className="section-label">
-          <span>/ контакты /</span>
+          <span>контакты</span>
           <span>07</span>
         </div>
 
