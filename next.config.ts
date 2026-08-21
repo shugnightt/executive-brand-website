@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
   },
-  allowedDevOrigins: ['10.0.0.1', '127.0.0.1'], 
+  allowedDevOrigins: ['10.0.0.1', '127.0.0.1', '192.168.56.1'], 
 };
 
 export default nextConfig;

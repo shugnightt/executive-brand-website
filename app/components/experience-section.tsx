@@ -32,7 +32,7 @@ export function ExperienceSection() {
         <header className="experience-story-header">
           <h2 id="experience-title">
             <span>13+ лет системной</span>
-            <span>работы с молодёжью.</span>
+            <span>работы с молодёжью</span>
           </h2>
           <p className="experience-story-period">
             <span>Москва</span>

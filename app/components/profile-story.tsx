@@ -26,7 +26,7 @@ export function ProfileStory() {
 
         <h2 className="grand-scale-title" id="profile-title">
           <span>От замысла — к команде,</span>
-          <span>партнёрствам и масштабу.</span>
+          <span>партнёрствам и масштабу</span>
         </h2>
 
         <div className="grand-scale-visual">

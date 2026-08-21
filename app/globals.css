@@ -408,7 +408,8 @@ summary:focus-visible {
   --hero-shade: 0.14;
   --hero-scroll-opacity: 1;
   position: relative;
-  height: 185svh;
+  height: 185vh;
+  height: 185dvh;
   min-height: 75rem;
   background: var(--black);
   color: var(--white);
@@ -417,7 +418,8 @@ summary:focus-visible {
 .hero-stage {
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -507,6 +509,60 @@ summary:focus-visible {
 .button-quiet:hover {
   background: var(--white);
   color: var(--black);
+}
+
+.hero-action-icon {
+  display: block;
+  position: relative;
+  width: 0.82rem;
+  height: 0.82rem;
+  flex: 0 0 auto;
+  color: currentColor;
+}
+
+.hero-action-icon::before,
+.hero-action-icon::after {
+  position: absolute;
+  content: "";
+}
+
+.hero-action-icon-down::before {
+  top: 0.06rem;
+  bottom: 0.12rem;
+  left: 50%;
+  width: 1px;
+  background: currentColor;
+  transform: translateX(-50%);
+}
+
+.hero-action-icon-down::after {
+  bottom: 0.1rem;
+  left: 50%;
+  width: 0.34rem;
+  height: 0.34rem;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: translateX(-50%) rotate(45deg);
+  transform-origin: center;
+}
+
+.hero-action-icon-download::before {
+  top: 50%;
+  left: 0.04rem;
+  width: 0.72rem;
+  height: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+  transform-origin: center;
+}
+
+.hero-action-icon-download::after {
+  right: 0.04rem;
+  bottom: 0.04rem;
+  width: 0.32rem;
+  height: 0.32rem;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
 }
 
 .hero-media {
@@ -2981,7 +3037,8 @@ footer a {
   }
 
   .hero {
-    height: 220svh;
+    height: 220vh;
+    height: 220dvh;
     min-height: 70rem;
   }
 
@@ -3052,7 +3109,7 @@ footer a {
   }
 
   .hero-image-shade {
-    opacity: var(--hero-shade);
+    opacity: clamp(0.1, var(--hero-shade), 0.46);
   }
 
   .hero-image-placeholder span {
@@ -3967,7 +4024,6 @@ footer a {
   height: clamp(150rem, 305svh, 230rem);
   min-height: 0;
   margin: clamp(2rem, 4vh, 4rem) auto clamp(12rem, 18vw, 18rem);
-  touch-action: pan-x pinch-zoom;
 }
 
 .recognition-story-curves {
@@ -5110,10 +5166,6 @@ footer a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .recognition-story-map {
-    touch-action: auto;
-  }
-
   .recognition-story-paths path {
     stroke-dashoffset: 0 !important;
   }

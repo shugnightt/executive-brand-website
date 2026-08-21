@@ -19,7 +19,12 @@ const siteImages: {
   hero?: MediaSource;
   profile?: MediaSource;
   projects?: ProjectMediaMap;
-} = {};
+} = {
+  hero: {
+    desktop: "/images/Profile.jpg",
+    alt: "Ольга Белкова",
+  },
+};
 
 const targetRoles = [
   "Директор по развитию",
@@ -60,13 +65,13 @@ export default function Home() {
         <div className="contacts-grid">
           <div className="contacts-heading">
             <p className="eyebrow">Стратегические · образовательные · социальные проекты</p>
-            <h2 id="contacts-title">Начнём диалог.</h2>
+            <h2 id="contacts-title">Начнём диалог</h2>
             <span>Москва</span>
           </div>
           <div className="contact-list">
-            <a href="mailto:cgconsult@yandex.ru">
+            <a href="mailto:belkova0a@yandex.ru">
               <span>Email</span>
-              <strong>cgconsult@yandex.ru</strong>
+              <strong>belkova0a@yandex.ru</strong>
               <b aria-hidden="true">↗</b>
             </a>
             <a href="tel:+79162610658">

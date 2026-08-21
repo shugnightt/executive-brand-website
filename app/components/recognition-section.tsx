@@ -71,29 +71,6 @@ export function RecognitionSection() {
     if (!section || !map) return;
 
     let animationFrame = 0;
-    let scrollAnimationFrame = 0;
-    let wheelResetTimer = 0;
-    let isScrollAnimating = false;
-    let scrollAnimationDirection = 0;
-    let scrollAnimationSource = 0;
-    let scrollAnimationTarget = 0;
-    let animationReverseGuardUntil = 0;
-    let animationReverseAccumulator = 0;
-    let animationReverseDirection = 0;
-    let lastAnimationReverseAt = 0;
-    let gestureLockedUntil = 0;
-    let wheelAccumulator = 0;
-    let wheelDirection = 0;
-    let lastWheelAt = 0;
-    let previousInlineScrollBehavior = "";
-    let touchStartX = 0;
-    let touchStartY = 0;
-    let touchStartScrollY = 0;
-    let touchTarget: number | null = null;
-    let touchDirection = 0;
-    let isTouchTracking = false;
-    let isManualTouchScroll = false;
-    let touchScrollPreviousBehavior = "";
     const awardNodes = Array.from(
       section.querySelectorAll<HTMLElement>(".recognition-story-award"),
     );
@@ -313,306 +290,20 @@ export function RecognitionSection() {
       if (animationFrame) return;
       animationFrame = window.requestAnimationFrame(update);
     };
-
-    const restoreScrollBehavior = () => {
-      document.documentElement.style.scrollBehavior = previousInlineScrollBehavior;
-    };
-    const cancelScrollAnimation = () => {
-      if (scrollAnimationFrame) {
-        window.cancelAnimationFrame(scrollAnimationFrame);
-        scrollAnimationFrame = 0;
-      }
-      if (isScrollAnimating) restoreScrollBehavior();
-      isScrollAnimating = false;
-      scrollAnimationDirection = 0;
-      scrollAnimationSource = 0;
-      scrollAnimationTarget = 0;
-      animationReverseGuardUntil = 0;
-      animationReverseAccumulator = 0;
-      animationReverseDirection = 0;
-      lastAnimationReverseAt = 0;
-    };
-    const animateScrollTo = (targetY: number, sourceY = window.scrollY) => {
-      cancelScrollAnimation();
-      const startY = window.scrollY;
-      const distance = targetY - startY;
-      if (Math.abs(distance) < 1) return;
-
-      const duration = 860;
-      const startedAt = performance.now();
-      previousInlineScrollBehavior = document.documentElement.style.scrollBehavior;
-      document.documentElement.style.scrollBehavior = "auto";
-      isScrollAnimating = true;
-      scrollAnimationDirection = Math.sign(distance);
-      scrollAnimationSource = sourceY;
-      scrollAnimationTarget = targetY;
-      gestureLockedUntil = Number.POSITIVE_INFINITY;
-
-      const tick = (now: number) => {
-        const progress = Math.min(1, (now - startedAt) / duration);
-        const eased =
-          progress < 0.5
-            ? 4 * progress * progress * progress
-            : 1 - Math.pow(-2 * progress + 2, 3) / 2;
-        window.scrollTo(0, startY + distance * eased);
-
-        if (progress < 1) {
-          scrollAnimationFrame = window.requestAnimationFrame(tick);
-          return;
-        }
-
-        window.scrollTo(0, targetY);
-        scrollAnimationFrame = 0;
-        isScrollAnimating = false;
-        scrollAnimationDirection = 0;
-        scrollAnimationSource = 0;
-        scrollAnimationTarget = 0;
-        animationReverseGuardUntil = 0;
-        animationReverseAccumulator = 0;
-        animationReverseDirection = 0;
-        lastAnimationReverseAt = 0;
-        restoreScrollBehavior();
-        gestureLockedUntil = performance.now() + 220;
-      };
-
-      scrollAnimationFrame = window.requestAnimationFrame(tick);
-    };
-    const adjacentTarget = (
-      direction: number,
-      fromY: number,
-      stops: readonly number[],
-    ) => {
-      const epsilon = 18;
-      if (direction > 0) {
-        return stops.find((stop) => stop > fromY + epsilon) ?? null;
-      }
-
-      for (let index = stops.length - 1; index >= 0; index -= 1) {
-        if (stops[index] < fromY - epsilon) return stops[index];
-      }
-      return null;
-    };
-    const isInsideMilestones = (scrollY: number, stops: readonly number[]) =>
-      scrollY >= stops[0] - 12 && scrollY <= stops.at(-1)! + 12;
-    const resetWheelAccumulator = () => {
-      wheelAccumulator = 0;
-      wheelDirection = 0;
-      if (wheelResetTimer) window.clearTimeout(wheelResetTimer);
-      wheelResetTimer = 0;
-    };
-    const beginManualTouchScroll = () => {
-      if (isManualTouchScroll) return;
-      touchScrollPreviousBehavior =
-        document.documentElement.style.scrollBehavior;
-      document.documentElement.style.scrollBehavior = "auto";
-      isManualTouchScroll = true;
-    };
-    const endManualTouchScroll = () => {
-      if (!isManualTouchScroll) return;
-      document.documentElement.style.scrollBehavior =
-        touchScrollPreviousBehavior;
-      touchScrollPreviousBehavior = "";
-      isManualTouchScroll = false;
-    };
-    const resetTouchState = () => {
-      endManualTouchScroll();
-      touchStartX = 0;
-      touchStartY = 0;
-      touchStartScrollY = 0;
-      touchTarget = null;
-      touchDirection = 0;
-      isTouchTracking = false;
-    };
-    const handleWheel = (event: WheelEvent) => {
-      if (reducedMotion.matches || event.deltaY === 0) return;
-      const stops = getMilestoneScrollStops();
-      if (!isInsideMilestones(window.scrollY, stops)) return;
-
-      const multiplier =
-        event.deltaMode === WheelEvent.DOM_DELTA_LINE
-          ? 16
-          : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
-            ? window.innerHeight
-            : 1;
-      const delta = event.deltaY * multiplier;
-      const direction = Math.sign(delta);
-      if (isScrollAnimating) {
-        event.preventDefault();
-        const now = performance.now();
-        if (
-          direction === scrollAnimationDirection ||
-          now < animationReverseGuardUntil
-        ) {
-          animationReverseAccumulator = 0;
-          animationReverseDirection = 0;
-          return;
-        }
-
-        if (
-          now - lastAnimationReverseAt > 180 ||
-          direction !== animationReverseDirection
-        ) {
-          animationReverseAccumulator = 0;
-          animationReverseDirection = direction;
-        }
-        lastAnimationReverseAt = now;
-        animationReverseAccumulator += Math.abs(delta);
-
-        if (animationReverseAccumulator >= 30) {
-          const reverseTarget = scrollAnimationSource;
-          const reverseSource = scrollAnimationTarget;
-          cancelScrollAnimation();
-          gestureLockedUntil = 0;
-          animateScrollTo(reverseTarget, reverseSource);
-          animationReverseGuardUntil = performance.now() + 180;
-        }
-        return;
-      }
-
-      const now = performance.now();
-      if (now < gestureLockedUntil) {
-        event.preventDefault();
-        gestureLockedUntil = now + 180;
-        resetWheelAccumulator();
-        return;
-      }
-
-      const target = adjacentTarget(direction, window.scrollY, stops);
-      if (target === null) {
-        resetWheelAccumulator();
-        return;
-      }
-
-      event.preventDefault();
-      if (now - lastWheelAt > 180 || direction !== wheelDirection) {
-        wheelAccumulator = 0;
-        wheelDirection = direction;
-      }
-      lastWheelAt = now;
-      wheelAccumulator += Math.abs(delta);
-      if (wheelResetTimer) window.clearTimeout(wheelResetTimer);
-      wheelResetTimer = window.setTimeout(resetWheelAccumulator, 180);
-      if (wheelAccumulator < 30) return;
-
-      resetWheelAccumulator();
-      const source = adjacentTarget(-direction, target, stops) ?? window.scrollY;
-      animateScrollTo(target, source);
-    };
-    const handleTouchStart = (event: TouchEvent) => {
-      if (reducedMotion.matches) return;
-      if (event.touches.length !== 1) {
-        cancelScrollAnimation();
-        gestureLockedUntil = 0;
-        resetTouchState();
-        return;
-      }
-      resetTouchState();
-      touchStartX = event.touches[0].clientX;
-      touchStartY = event.touches[0].clientY;
-      touchStartScrollY = window.scrollY;
-      touchTarget = null;
-      touchDirection = 0;
-      isTouchTracking = true;
-    };
-    const handleTouchMove = (event: TouchEvent) => {
-      if (!isTouchTracking) return;
-      if (event.touches.length !== 1) {
-        cancelScrollAnimation();
-        gestureLockedUntil = 0;
-        resetTouchState();
-        return;
-      }
-      const deltaX = event.touches[0].clientX - touchStartX;
-      const deltaY = touchStartY - event.touches[0].clientY;
-      if (Math.abs(deltaY) < 4 || Math.abs(deltaY) <= Math.abs(deltaX)) return;
-
-      const direction = Math.sign(deltaY);
-      touchDirection = direction;
-      touchTarget = isScrollAnimating
-        ? direction !== scrollAnimationDirection
-          ? scrollAnimationSource
-          : null
-        : adjacentTarget(
-            direction,
-            touchStartScrollY,
-            getMilestoneScrollStops(),
-          );
-      const controlsVerticalGesture =
-        isScrollAnimating || touchTarget !== null || Math.abs(deltaY) > 0;
-      if (controlsVerticalGesture && event.cancelable) {
-        event.preventDefault();
-      }
-      if (!isScrollAnimating && touchTarget === null) {
-        beginManualTouchScroll();
-        window.scrollTo(0, touchStartScrollY + deltaY);
-      } else {
-        endManualTouchScroll();
-      }
-    };
-    const handleTouchEnd = (event: TouchEvent) => {
-      if (!isTouchTracking) return;
-      const endY = event.changedTouches[0]?.clientY ?? touchStartY;
-      const distance = touchStartY - endY;
-      if (touchTarget !== null && Math.abs(distance) >= 42) {
-        if (isScrollAnimating) {
-          const reverseSource = scrollAnimationTarget;
-          cancelScrollAnimation();
-          gestureLockedUntil = 0;
-          animateScrollTo(touchTarget, reverseSource);
-          animationReverseGuardUntil = performance.now() + 180;
-        } else {
-          const stops = getMilestoneScrollStops();
-          const source =
-            adjacentTarget(-touchDirection, touchTarget, stops) ??
-            touchStartScrollY;
-          animateScrollTo(touchTarget, source);
-        }
-      }
-      resetTouchState();
-    };
-    const handleTouchCancel = resetTouchState;
-    const handleResize = () => {
-      cancelScrollAnimation();
-      gestureLockedUntil = 0;
-      resetWheelAccumulator();
-      lastWheelAt = 0;
-      resetTouchState();
-      requestUpdate();
-    };
-    const handleReducedMotionChange = () => {
-      cancelScrollAnimation();
-      gestureLockedUntil = 0;
-      resetWheelAccumulator();
-      lastWheelAt = 0;
-      resetTouchState();
-      requestUpdate();
-    };
+    const handleResize = () => requestUpdate();
 
     window.addEventListener("scroll", requestUpdate, { passive: true });
     window.addEventListener("resize", handleResize);
-    section.addEventListener("wheel", handleWheel, { passive: false });
-    map.addEventListener("touchstart", handleTouchStart, { passive: true });
-    map.addEventListener("touchmove", handleTouchMove, { passive: false });
-    map.addEventListener("touchend", handleTouchEnd, { passive: true });
-    map.addEventListener("touchcancel", handleTouchCancel, { passive: true });
-    reducedMotion.addEventListener("change", handleReducedMotionChange);
+    reducedMotion.addEventListener("change", requestUpdate);
     compactLayout.addEventListener("change", handleResize);
     update();
 
     return () => {
       window.removeEventListener("scroll", requestUpdate);
       window.removeEventListener("resize", handleResize);
-      section.removeEventListener("wheel", handleWheel);
-      map.removeEventListener("touchstart", handleTouchStart);
-      map.removeEventListener("touchmove", handleTouchMove);
-      map.removeEventListener("touchend", handleTouchEnd);
-      map.removeEventListener("touchcancel", handleTouchCancel);
-      reducedMotion.removeEventListener("change", handleReducedMotionChange);
+      reducedMotion.removeEventListener("change", requestUpdate);
       compactLayout.removeEventListener("change", handleResize);
       if (animationFrame) window.cancelAnimationFrame(animationFrame);
-      if (wheelResetTimer) window.clearTimeout(wheelResetTimer);
-      cancelScrollAnimation();
-      resetTouchState();
     };
   }, []);
 
@@ -632,7 +323,7 @@ export function RecognitionSection() {
         <p className="eyebrow">Годы последовательной работы</p>
         <h2 id="recognition-title">
           <span>Работа, которая</span>
-          <span>получила признание.</span>
+          <span>получила признание</span>
         </h2>
       </header>
 

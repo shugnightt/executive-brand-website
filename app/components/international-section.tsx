@@ -884,7 +884,7 @@ export function InternationalSection() {
       <header className="international-story-heading">
         <h2 id="international-title">
           <span>Пять стран — один язык</span>
-          <span>профессионального развития.</span>
+          <span>профессионального развития</span>
         </h2>
       </header>
 

@@ -49,7 +49,7 @@ export function DirectionsSection() {
         </div>
 
         <h2 className="focuses-title" id="directions-title">
-          Одна система развития.
+          Одна система развития
         </h2>
 
         <div className="focus-stack-stage">
@@ -112,7 +112,7 @@ export function DirectionsSection() {
         </div>
 
         <p className="focuses-caption">
-          Четыре взаимосвязанных фокуса как единая проектная архитектура.
+          Четыре взаимосвязанных фокуса как единая проектная архитектура
         </p>
       </div>
     </section>

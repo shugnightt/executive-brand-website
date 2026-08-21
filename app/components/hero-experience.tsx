@@ -228,8 +228,8 @@ export function HeroExperience({ image }: HeroExperienceProps) {
         </nav>
 
         <div className="menu-contacts">
-          <a href="mailto:cgconsult@yandex.ru" tabIndex={menuOpen ? 0 : -1}>
-            cgconsult@yandex.ru
+          <a href="mailto:belkova0a@yandex.ru" tabIndex={menuOpen ? 0 : -1}>
+            belkova0a@yandex.ru
           </a>
           <a href="tel:+79162610658" tabIndex={menuOpen ? 0 : -1}>
             +7 (916) 261-06-58
@@ -264,10 +264,18 @@ export function HeroExperience({ image }: HeroExperienceProps) {
               </p>
               <div className="hero-actions">
                 <a className="button button-primary" href="#projects">
-                  Смотреть проекты <span aria-hidden="true">↓</span>
+                  Смотреть проекты
+                  <span
+                    className="hero-action-icon hero-action-icon-down"
+                    aria-hidden="true"
+                  />
                 </a>
                 <a className="button button-quiet" href="/olga-belkova-cv.pdf" download>
-                  Скачать CV <span aria-hidden="true">↘</span>
+                  Скачать CV
+                  <span
+                    className="hero-action-icon hero-action-icon-download"
+                    aria-hidden="true"
+                  />
                 </a>
               </div>
             </div>
@@ -284,7 +292,7 @@ export function HeroExperience({ image }: HeroExperienceProps) {
             </div>
 
             <p className="hero-scroll-note" aria-hidden="true">
-              Прокрутите <span>↓</span>
+              Прокрутите <span className="hero-action-icon hero-action-icon-down" />
             </p>
           </div>
         </div>
