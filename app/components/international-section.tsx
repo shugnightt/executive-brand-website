@@ -4,6 +4,12 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+type CityDetail = {
+  meta: string;
+  title: string;
+  text?: string;
+};
+
 type City = {
   id: string;
   country: string;
@@ -12,13 +18,12 @@ type City = {
   code: string;
   latitude: number;
   longitude: number;
-  details: readonly string[];
+  details: readonly CityDetail[];
   image: {
     src: string;
     alt: string;
     position: string;
   };
-  placeholder?: boolean;
 };
 
 const cities: readonly City[] = [
@@ -35,8 +40,27 @@ const cities: readonly City[] = [
       alt: "Панорама Московского Кремля и Москвы-реки",
       position: "center 56%",
     },
-    details: [],
-    placeholder: true,
+    details: [
+      {
+        meta: "1992–1994 · Образование",
+        title: "Высшая школа по туризму и гостиничному хозяйству при Правительстве Москвы",
+      },
+      {
+        meta: "2006–2009 · Образование",
+        title: "МГИИТ им. М. Ю. Сенкевича",
+        text: "Специальность — социально-культурный сервис и туризм.",
+      },
+      {
+        meta: "1999–2005",
+        title: "«Тур XXI века» · генеральный директор",
+        text: "Управление компанией, международные программы, партнёрства и переговоры.",
+      },
+      {
+        meta: "2017",
+        title: "Государственная Дума РФ",
+        text: "Экспертная деятельность.",
+      },
+    ],
   },
   {
     id: "tokyo",
@@ -47,15 +71,21 @@ const cities: readonly City[] = [
     latitude: 35.6762,
     longitude: 139.6503,
     image: {
-      src: "/images/Tokyo.jpg",
-      alt: "Императорский дворец в Токио",
-      position: "center 54%",
+      src: "/images/tokyo.jpg",
+      alt: "Панорама Токио с Токийской телебашней",
+      position: "center 50%",
     },
     details: [
-      "Учёба и практика, проживание на протяжении нескольких лет",
-      "Свободное владение языком",
-      "Взаимодействие с зарубежными организациями",
-      "Развитие партнёрств",
+      {
+        meta: "1994–1995 · 1998–1999",
+        title: "Международная профессиональная практика",
+        text: "Обучение японскому языку и работа в японской культурной и профессиональной среде.",
+      },
+      {
+        meta: "Ключевой результат",
+        title: "Межкультурная коммуникация",
+        text: "Международный профессиональный опыт и компетенции взаимодействия с зарубежными партнёрами.",
+      },
     ],
   },
   {
@@ -67,16 +97,26 @@ const cities: readonly City[] = [
     latitude: 44.7866,
     longitude: 20.4489,
     image: {
-      src: "/images/Beograd.jpg",
+      src: "/images/belgrade.jpg",
       alt: "Панорама Белграда",
-      position: "center 58%",
+      position: "center 52%",
     },
     details: [
-      "Международные переговоры",
-      "Управление проектами",
-      "Взаимодействие с зарубежными организациями",
-      "Развитие партнёрств",
-      "Сербский — свободно",
+      {
+        meta: "2009–2012",
+        title: "Инвестиционный и управленческий консалтинг",
+        text: "Разработка и сопровождение инвестиционных проектов, подготовка проектной документации и развитие международного консалтингового направления.",
+      },
+      {
+        meta: "2012–2014 · Болгария / Сербия",
+        title: "Green Houses · трансфер инновационных технологий",
+        text: "Подготовка международного проекта в сфере инновационных агротехнологий.",
+      },
+      {
+        meta: "2014–2016 · Россия / Сербия",
+        title: "Международное корпоративное сотрудничество",
+        text: "Представление интересов зарубежной компании в России и развитие деловых связей с российскими нефтегазовыми компаниями.",
+      },
     ],
   },
   {
@@ -88,16 +128,16 @@ const cities: readonly City[] = [
     latitude: 42.4304,
     longitude: 19.2594,
     image: {
-      src: "/images/Porgorica.jpg",
-      alt: "Панорама Черногории",
-      position: "center 60%",
+      src: "/images/podgorica.jpg",
+      alt: "Панорама Подгорицы и мост Миллениум",
+      position: "center 50%",
     },
     details: [
-      "Международные переговоры",
-      "Управление проектами",
-      "Взаимодействие с зарубежными организациями",
-      "Развитие партнёрств",
-      "Черногорский — свободно",
+      {
+        meta: "2005–2012",
+        title: "Международные инвестиционные проекты",
+        text: "Создание инвестиционного направления, формирование проектных команд и управление строительными проектами полного цикла.",
+      },
     ],
   },
   {
@@ -109,35 +149,37 @@ const cities: readonly City[] = [
     latitude: 42.6977,
     longitude: 23.3219,
     image: {
-      src: "/images/Sophie.jpg",
+      src: "/images/sofia.jpg",
       alt: "Собор Александра Невского в Софии",
-      position: "center 56%",
+      position: "center 52%",
     },
     details: [
-      "Международные переговоры",
-      "Управление проектами",
-      "Взаимодействие с зарубежными организациями",
-      "Развитие партнёрств",
+      {
+        meta: "2012–2014 · Болгария / Сербия",
+        title: "Green Houses · трансфер инновационных технологий",
+        text: "Подготовка к реализации международного проекта в сфере инновационных агротехнологий.",
+      },
     ],
   },
   {
-    id: "nicosia",
+    id: "paphos",
     country: "Кипр",
-    city: "Никосия",
-    latin: "Nicosia",
+    city: "Пафос",
+    latin: "Cyprus",
     code: "CY",
-    latitude: 35.1856,
-    longitude: 33.3823,
+    latitude: 34.7754,
+    longitude: 32.4245,
     image: {
-      src: "/images/Nikosija.jpg",
-      alt: "Панорама Никосии и Кипра",
-      position: "center 58%",
+      src: "/images/nicosia.jpg",
+      alt: "Городская улица на Кипре",
+      position: "center 50%",
     },
     details: [
-      "Международные переговоры",
-      "Управление проектами",
-      "Взаимодействие с зарубежными организациями",
-      "Развитие партнёрств",
+      {
+        meta: "2001–2003",
+        title: "Международный инвестиционный проект",
+        text: "Управление российско-кипрским инвестиционным проектом, проектной командой и реализацией строительных работ.",
+      },
     ],
   },
 ] as const;
@@ -982,21 +1024,22 @@ export function InternationalSection() {
                   <span aria-hidden="true">×</span>
                 </button>
 
-                {activeCity.placeholder ? (
-                  <div className="international-story-placeholder">
-                    <span>Опорная точка маршрута</span>
-                    <p>Место для материалов о московской части профессионального пути.</p>
-                  </div>
-                ) : (
-                  <ul>
-                    {activeCity.details.map((detail) => (
-                      <li key={detail}>
-                        <i className="international-story-list-arrow" aria-hidden="true" />
-                        <span>{detail}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <ul>
+                  {activeCity.details.map((detail) => (
+                    <li key={`${detail.meta}-${detail.title}`}>
+                      <i className="international-story-list-arrow" aria-hidden="true" />
+                      <span className="international-story-detail-copy">
+                        <span className="international-story-detail-meta">{detail.meta}</span>
+                        <strong className="international-story-detail-title">
+                          {detail.title}
+                        </strong>
+                        {detail.text && (
+                          <span className="international-story-detail-text">{detail.text}</span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </article>
           )}

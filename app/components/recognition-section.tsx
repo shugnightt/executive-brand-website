@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 
 const awards: readonly {
   year: string;
@@ -8,21 +8,56 @@ const awards: readonly {
   detail?: string;
 }[] = [
   {
-    year: "2012",
-    title: "Победитель конкурса «Город неравнодушных»",
+    year: "1999-2005",
+    title: "Генеральный директор компании «Тур XXI века»",
+    detail: "Управление туристической компанией, развитие международных партнёрств, переговоры с зарубежными партнёрами и организация международных программ.",
+  },
+  {
+    year: "2013-н.в.",
+    title: "Председатель правления ЦДПВМ «Подросток»",
+    detail: "Создание и развитие комплексной системы поддержки подростков и молодёжи, объединяющей социальные, образовательные, патриотические, профориентационные и наставнические проекты. Особое направление: работа с детьми-сиротами, приёмными семьями, профилактика безнадзорности и правонарушений.",
+  },
+  {
+    year: "2014",
+    title: "Полномочный представитель компании D.O.O. «ECO GAS MGS» в РФ",
+    detail: "Представительство интересов компании на территории РФ.",
+  },
+  {
+    year: "2017-н.в.",
+    title: "Экспертная деятельность в Государственной Думе РФ",
   },
   {
     year: "2019",
-    title: "Благодарность Департамента труда и социальной защиты населения Москвы",
-    detail: "За особый вклад в организацию работы с детьми-сиротами.",
+    title: "Благодарность от Департамент труда и социальной защиты населения города Москвы.",
+    detail: "Награждение за вклад в социальную деятельность и реализацию общественно значимых проектов.",
   },
   {
     year: "2021",
-    title: "Победитель конкурса «Призвание»",
+    title: "Победитель конкурса «Город неравнодушных. Призвание»",
   },
   {
     year: "2023",
-    title: "Победитель конкурса «Наставники»",
+    title: "Победитель конкурса «Город неравнодушных. Наставники»",
+  },
+  {
+    year: "2024",
+    title: "Экспертная деятельность в Минстрое РФ",
+    detail: "Эксперт Комиссии по регулированию жилищных вопросов детей-сирот и лиц из их числа Общественного совета при Министерстве строительства и жилищно-коммунального хозяйства Российской Федерации."
+  },
+  {
+    year: "2025",
+    title: "Автор «Профилактика 5.0»",
+    detail: "Автор партнерской модели ранней поддержки подростков."
+  },
+  {
+    year: "2026",
+    title: "Автор проекта «AI-симулятора жизненных стратегий»",
+    detail: "Инструмент ранней поддержки, самоопределения и развития потенциала молодёжи."
+  },
+  {
+    year: "2026",
+    title: "Автор проекта «Human Capital»",
+    detail: "Формирование авторской системы развития человеческого потенциала подростков: ретроспективный анализ 13-летней социально-образовательной практики."
   },
 ] as const;
 
@@ -31,35 +66,83 @@ type CurvePoint = {
   y: number;
 };
 
-const desktopCurveNodes: readonly CurvePoint[] = [
-  { x: 600, y: 0 },
-  { x: 360, y: 336 },
-  { x: 840, y: 809 },
-  { x: 360, y: 1281 },
-  { x: 840, y: 1754 },
-  { x: 600, y: 2037 },
-];
+type CurveLayout = {
+  width: number;
+  height: number;
+  finalProgress: number;
+  nodes: readonly CurvePoint[];
+  awardNodes: readonly CurvePoint[];
+  cardProgresses: readonly number[];
+  path: string;
+};
 
-const mobileCurveNodes: readonly CurvePoint[] = [
-  { x: 500, y: 0 },
-  { x: 380, y: 330 },
-  { x: 620, y: 770 },
-  { x: 380, y: 1210 },
-  { x: 620, y: 1650 },
-  { x: 500, y: 2090 },
-];
+function createCurvePath(nodes: readonly CurvePoint[]) {
+  return nodes.slice(1).reduce((path, current, index) => {
+    const previous = nodes[index];
+    const verticalDistance = current.y - previous.y;
+    const handle = verticalDistance * 0.42;
+    return `${path} C${previous.x} ${previous.y + handle} ${current.x} ${
+      current.y - handle
+    } ${current.x} ${current.y}`;
+  }, `M${nodes[0].x} ${nodes[0].y}`);
+}
 
-const desktopCurvePath =
-  "M600 0 C600 120 430 210 360 336 C260 510 620 650 840 809 C1000 930 690 1120 360 1281 C190 1380 540 1620 840 1754 C990 1835 780 1995 600 2037";
-const mobileCurvePath =
-  "M500 0 C500 110 425 230 380 330 C310 470 520 620 620 770 C730 930 515 1080 380 1210 C270 1330 510 1490 620 1650 C730 1800 585 1990 500 2090";
+function createCurveLayout({
+  width,
+  centerX,
+  leftX,
+  rightX,
+  step,
+  tail,
+}: {
+  width: number;
+  centerX: number;
+  leftX: number;
+  rightX: number;
+  step: number;
+  tail: number;
+}): CurveLayout {
+  const awardNodes = awards.map((_, index) => ({
+    x: index % 2 === 0 ? leftX : rightX,
+    y: step * (index + 1),
+  }));
+  const finalY = step * (awards.length + 1);
+  const height = finalY + tail;
+  const finalProgress = finalY / height;
+  const nodes = [
+    { x: centerX, y: 0 },
+    ...awardNodes,
+    { x: centerX, y: finalY },
+  ];
 
-const desktopCardProgresses = desktopCurveNodes.slice(1, -1).map(
-  (point) => point.y / 2100,
-);
-const mobileCardProgresses = mobileCurveNodes.slice(1, -1).map(
-  (point) => point.y / 2200,
-);
+  return {
+    width,
+    height,
+    finalProgress,
+    nodes,
+    awardNodes,
+    cardProgresses: awardNodes.map((point) => point.y / height),
+    path: createCurvePath(nodes),
+  };
+}
+
+const desktopCurveLayout = createCurveLayout({
+  width: 1200,
+  centerX: 600,
+  leftX: 360,
+  rightX: 840,
+  step: 420,
+  tail: 150,
+});
+
+const mobileCurveLayout = createCurveLayout({
+  width: 1000,
+  centerX: 500,
+  leftX: 380,
+  rightX: 620,
+  step: 400,
+  tail: 160,
+});
 
 export function RecognitionSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -87,8 +170,8 @@ export function RecognitionSection() {
       const curveNodesForPath = path.ownerSVGElement?.classList.contains(
         "recognition-story-curves-mobile",
       )
-        ? mobileCurveNodes
-        : desktopCurveNodes;
+        ? mobileCurveLayout.nodes
+        : desktopCurveLayout.nodes;
       const nodeLengthRatios = curveNodesForPath.slice(1, -1).map((target) => {
         const sampleCount = 220;
         const sampleStep = length / sampleCount;
@@ -158,14 +241,11 @@ export function RecognitionSection() {
     };
     const getLayout = () => {
       const isCompact = compactLayout.matches;
+      const curveLayout = isCompact ? mobileCurveLayout : desktopCurveLayout;
       return {
         activePathIndex: isCompact ? 1 : 0,
-        cardProgresses: isCompact
-          ? mobileCardProgresses
-          : desktopCardProgresses,
-        finalProgress: isCompact
-          ? mobileCurveNodes.at(-1)!.y / 2200
-          : desktopCurveNodes.at(-1)!.y / 2100,
+        cardProgresses: curveLayout.cardProgresses,
+        finalProgress: curveLayout.finalProgress,
       };
     };
     const getMilestoneScrollStops = () => {
@@ -327,10 +407,21 @@ export function RecognitionSection() {
         </h2>
       </header>
 
-      <div className="recognition-story-map" ref={mapRef}>
+      <div
+        className="recognition-story-map"
+        ref={mapRef}
+        style={
+          {
+            "--recognition-map-height-desktop": `calc(${(awards.length + 1) * 34}rem + clamp(10rem, 14svh, 14rem))`,
+            "--recognition-map-height-mobile": `calc(${(awards.length + 1) * 29}rem + clamp(9rem, 12svh, 12rem))`,
+            "--recognition-final-y-desktop": `${desktopCurveLayout.finalProgress * 100}%`,
+            "--recognition-final-y-mobile": `${mobileCurveLayout.finalProgress * 100}%`,
+          } as CSSProperties
+        }
+      >
         <svg
           className="recognition-story-curves recognition-story-curves-desktop"
-          viewBox="0 0 1200 2100"
+          viewBox={`0 0 ${desktopCurveLayout.width} ${desktopCurveLayout.height}`}
           preserveAspectRatio="none"
           aria-hidden="true"
         >
@@ -339,14 +430,14 @@ export function RecognitionSection() {
               pathLength="1"
               strokeDasharray="1"
               strokeDashoffset="1"
-              d={desktopCurvePath}
+              d={desktopCurveLayout.path}
             />
           </g>
         </svg>
 
         <svg
           className="recognition-story-curves recognition-story-curves-mobile"
-          viewBox="0 0 1000 2200"
+          viewBox={`0 0 ${mobileCurveLayout.width} ${mobileCurveLayout.height}`}
           preserveAspectRatio="none"
           aria-hidden="true"
         >
@@ -355,7 +446,7 @@ export function RecognitionSection() {
               pathLength="1"
               strokeDasharray="1"
               strokeDashoffset="1"
-              d={mobileCurvePath}
+              d={mobileCurveLayout.path}
             />
           </g>
         </svg>
@@ -365,7 +456,18 @@ export function RecognitionSection() {
 
         <ol className="recognition-story-awards" aria-label="Награды и благодарности">
           {awards.map((award, index) => (
-            <li className={`recognition-story-award recognition-story-award-${index + 1}`} key={award.year}>
+            <li
+              className="recognition-story-award"
+              key={`${award.year}-${index}`}
+              style={
+                {
+                  "--award-y-desktop": `${
+                    desktopCurveLayout.cardProgresses[index] * 100
+                  }%`,
+                  "--award-y-mobile": `${mobileCurveLayout.cardProgresses[index] * 100}%`,
+                } as CSSProperties
+              }
+            >
               <article>
                 <p>Общественное признание</p>
                 <span>{award.year}</span>

@@ -24,6 +24,28 @@ const siteImages: {
     desktop: "/images/Profile.jpg",
     alt: "Ольга Белкова",
   },
+  projects: {
+    ai: {
+      desktop: "/images/ai-simulator.jpg",
+      alt: "Команда проекта AI-симулятора в Государственной Думе",
+    },
+    fantasy: {
+      desktop: "/images/era-of-science-fiction.png",
+      alt: "Участники культурно-образовательного проекта «Эра Фантастики»",
+    },
+    generations: {
+      desktop: "/images/unity-of-generations.png",
+      alt: "Участники проекта «Единство поколений» на открытом мероприятии",
+    },
+    composers: {
+      desktop: "/images/composers-for-children.png",
+      alt: "Участники концертной программы «Композиторы детям»",
+    },
+    ramonas: {
+      desktop: "/images/ramonas-ex.png",
+      alt: "Показ социально-экологического проекта Ramona’s Ex",
+    },
+  },
 };
 
 const targetRoles = [
