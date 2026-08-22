@@ -8,7 +8,7 @@ type ProjectMediaSource = {
   alt: string;
 };
 
-type ProjectKey = "ai" | "generations" | "composers" | "ramonas";
+type ProjectKey = "ai" | "fantasy" | "generations" | "composers" | "ramonas";
 
 export type ProjectMediaMap = Partial<Record<ProjectKey, ProjectMediaSource>>;
 
@@ -30,6 +30,15 @@ const projects: Project[] = [
     summary:
       "Цифровой инструмент для самоопределения и выбора образовательной и профессиональной траектории.",
     mediaLabel: "Работа над проектом",
+  },
+  {
+    key: "fantasy",
+    title: "«Эра Фантастики»",
+    field: "Наука, технологии и культура",
+    role: "Инициатор и организатор",
+    summary:
+      "Культурно-образовательный проект, развивающий интерес подростков к будущему, инновациям, научному мышлению и современным профессиям.",
+    mediaLabel: "Образовательная программа проекта",
   },
   {
     key: "generations",
@@ -61,7 +70,7 @@ const projects: Project[] = [
 ];
 
 export function ProjectsShowcase({ images = {} }: { images?: ProjectMediaMap }) {
-  const [activeProject, setActiveProject] = useState(0);
+  const [activeProject, setActiveProject] = useState<number | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -123,22 +132,34 @@ export function ProjectsShowcase({ images = {} }: { images?: ProjectMediaMap }) 
       data-motion="off"
     >
       <header className="projects-showcase-header" data-project-reveal>
-        <div>
-          <div className="projects-showcase-meta">
-            <p className="projects-showcase-kicker">Авторские и стратегические проекты</p>
-            <span className="projects-showcase-number" aria-hidden="true">
-              04
-            </span>
-          </div>
-          <h2 id="projects-title">Проекты</h2>
+        <div className="section-label projects-showcase-meta">
+          <p className="projects-showcase-kicker">Авторские и стратегические проекты</p>
+          <span className="projects-showcase-number" aria-hidden="true">
+            04
+          </span>
         </div>
+        <h2 id="projects-title">Проекты</h2>
         <p className="projects-showcase-intro">
           Избранные инициативы на стыке образования, технологий, культуры и социального
           воздействия.
         </p>
       </header>
 
-      <div className="projects-showcase-list">
+      <div
+        className="projects-showcase-list"
+        onPointerLeave={(event) => {
+          const desktopPointer = window.matchMedia(
+            "(min-width: 68.01rem) and (hover: hover) and (pointer: fine)",
+          );
+
+          if (
+            desktopPointer.matches &&
+            (event.pointerType === "mouse" || event.pointerType === "pen")
+          ) {
+            setActiveProject(null);
+          }
+        }}
+      >
         {projects.map((project, index) => {
           const isActive = activeProject === index;
           const image = images[project.key];
@@ -169,8 +190,9 @@ export function ProjectsShowcase({ images = {} }: { images?: ProjectMediaMap }) 
                 type="button"
                 aria-expanded={isActive}
                 aria-controls={bodyId}
-                onClick={() => setActiveProject(index)}
-                onFocus={() => setActiveProject(index)}
+                onClick={() =>
+                  setActiveProject((current) => (current === index ? null : index))
+                }
               >
                 <span className="project-showcase-field">{project.field}</span>
                 <span className="project-showcase-title">{project.title}</span>

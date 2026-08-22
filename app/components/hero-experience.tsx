@@ -60,6 +60,7 @@ export function HeroExperience({ image }: HeroExperienceProps) {
   useEffect(() => {
     const hero = heroRef.current;
     if (!hero) return;
+    const stage = hero.querySelector<HTMLElement>(".hero-stage");
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
@@ -82,7 +83,8 @@ export function HeroExperience({ image }: HeroExperienceProps) {
       }
 
       const bounds = hero.getBoundingClientRect();
-      const distance = Math.max(1, hero.offsetHeight - window.innerHeight);
+      const viewportHeight = stage?.clientHeight ?? window.innerHeight;
+      const distance = Math.max(1, hero.offsetHeight - viewportHeight);
       const progress = clamp(-bounds.top / distance);
       const titleProgress = easeOut(progress / 0.42);
       const leadProgress = easeOut((progress - 0.18) / 0.55);

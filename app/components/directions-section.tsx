@@ -31,6 +31,7 @@ type StackStyle = CSSProperties & {
   "--stack-depth": number;
   "--stack-y": number;
   "--stack-scale": number;
+  "--mobile-rank": number;
 };
 
 export function DirectionsSection() {
@@ -64,11 +65,18 @@ export function DirectionsSection() {
                     : index < activeDirection
                       ? -(activeDirection - index)
                       : index - activeDirection;
-              const stackOffset =
-                activeDirection === null ? relativeOffset : relativeOffset * 1.75;
+              const stackOffset = relativeOffset;
               const distance =
                 activeDirection === null ? 0 : Math.abs(relativeOffset);
               const isActive = activeDirection === index;
+              const mobileRank =
+                activeDirection === null
+                  ? index
+                  : isActive
+                    ? directions.length - 1
+                    : index < activeDirection
+                      ? index
+                      : index - 1;
 
               return (
                 <li
@@ -83,7 +91,8 @@ export function DirectionsSection() {
                       "--stack-y": activeDirection === null ? 0 : distance * 0.3,
                       "--stack-scale":
                         activeDirection === null ? 1 : 1 - distance * 0.03,
-                      zIndex: isActive ? 20 : index + 1,
+                      "--mobile-rank": mobileRank,
+                      zIndex: isActive ? 20 : mobileRank + 1,
                     } as StackStyle
                   }
                 >

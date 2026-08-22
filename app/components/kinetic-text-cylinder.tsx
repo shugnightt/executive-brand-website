@@ -248,6 +248,9 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
     let lastPointerX = 0;
     let lastPointerTime = 0;
     let dragVelocity = 0;
+    let resizeFrame = 0;
+    let settledResizeTimer = 0;
+    let orientationResizeTimer = 0;
 
     const geometries = new Set<THREE.BufferGeometry>();
     const materials = new Set<THREE.Material>();
@@ -380,7 +383,7 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
         const renderOnce = () => {
           if (!renderer) return;
           updateFadeReference();
-          camera.lookAt(0, 0, 0);
+          camera.lookAt(0, camera.position.y, 0);
           renderer.render(scene, camera);
         };
 
@@ -477,19 +480,40 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
           const bounds = container.getBoundingClientRect();
           const width = Math.max(1, Math.round(bounds.width));
           const height = Math.max(1, Math.round(bounds.height));
+          if (width < 96 || height < 96) return;
           const aspect = width / height;
 
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
           renderer.setSize(width, height, false);
           camera.aspect = aspect;
-          camera.position.z = aspect < 0.9 ? 16.25 : aspect < 1.2 ? 14.75 : 13.5;
+          camera.position.z = aspect < 0.72 ? 15.35 : aspect < 1.2 ? 14.75 : 13.5;
+          camera.position.y = width < 520 ? 0 : aspect < 0.95 ? -0.5 : 0;
           camera.updateProjectionMatrix();
 
-          const widthScale = width < 430 ? 0.78 : width < 700 ? 0.9 : 1;
+          const widthScale = width < 430 ? 0.9 : width < 700 ? 0.94 : 1;
           const compactHeightScale = THREE.MathUtils.clamp(260 / height, 1, 1.55);
           const scale = Math.min(widthScale * compactHeightScale, 1.2);
           tiltGroup.scale.setScalar(scale);
           renderOnce();
+        };
+
+        const scheduleResize = () => {
+          window.cancelAnimationFrame(resizeFrame);
+          resizeFrame = window.requestAnimationFrame(() => {
+            resizeFrame = window.requestAnimationFrame(resize);
+          });
+        };
+
+        const handleLayoutResize = () => {
+          scheduleResize();
+          window.clearTimeout(settledResizeTimer);
+          settledResizeTimer = window.setTimeout(scheduleResize, 360);
+        };
+
+        const handleOrientationChange = () => {
+          handleLayoutResize();
+          window.clearTimeout(orientationResizeTimer);
+          orientationResizeTimer = window.setTimeout(scheduleResize, 720);
         };
 
         const handleVisibility = () => updateAnimationLoop();
@@ -506,7 +530,7 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
         await renderer.compileAsync(scene, camera);
         if (disposed) return undefined;
 
-        resizeObserver = new ResizeObserver(resize);
+        resizeObserver = new ResizeObserver(scheduleResize);
         resizeObserver.observe(container);
 
         intersectionObserver = new IntersectionObserver(
@@ -518,7 +542,13 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
         );
         intersectionObserver.observe(container);
 
-        window.addEventListener("resize", resize, { passive: true });
+        window.addEventListener("resize", handleLayoutResize, { passive: true });
+        window.addEventListener("orientationchange", handleOrientationChange, {
+          passive: true,
+        });
+        window.visualViewport?.addEventListener("resize", handleLayoutResize, {
+          passive: true,
+        });
         document.addEventListener("visibilitychange", handleVisibility);
         motionPreference.addEventListener("change", handleMotionPreference);
         canvas.addEventListener("webglcontextlost", handleContextLost);
@@ -532,7 +562,12 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
         if (!disposed) setRenderState("ready");
 
         return () => {
-          window.removeEventListener("resize", resize);
+          window.removeEventListener("resize", handleLayoutResize);
+          window.removeEventListener("orientationchange", handleOrientationChange);
+          window.visualViewport?.removeEventListener("resize", handleLayoutResize);
+          window.cancelAnimationFrame(resizeFrame);
+          window.clearTimeout(settledResizeTimer);
+          window.clearTimeout(orientationResizeTimer);
           document.removeEventListener("visibilitychange", handleVisibility);
           motionPreference.removeEventListener("change", handleMotionPreference);
           canvas.removeEventListener("webglcontextlost", handleContextLost);

@@ -72,7 +72,8 @@ export function HorizontalJourney({ children }: { children: ReactNode }) {
       journey.dataset.mode = "horizontal";
 
       const sticky = journey.querySelector<HTMLElement>(".horizontal-journey-sticky");
-      const stageWidth = sticky?.clientWidth ?? window.innerWidth;
+      const stageWidth = sticky?.clientWidth ?? document.documentElement.clientWidth;
+      journey.style.setProperty("--journey-stage-width", `${stageWidth}px`);
       const timelineHeight = Math.max(window.innerHeight * 6, stageWidth * 3.4);
       journey.style.height = `${Math.round(timelineHeight)}px`;
 

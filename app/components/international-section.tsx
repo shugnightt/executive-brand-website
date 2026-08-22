@@ -163,6 +163,22 @@ function easeInOutCubic(value: number) {
     : 1 - Math.pow(-2 * value + 2, 3) / 2;
 }
 
+function scrollToMobilePanel(element: HTMLElement | null) {
+  if (!element) return;
+
+  const headerHeight =
+    document.querySelector<HTMLElement>(".site-header")?.getBoundingClientRect().height ?? 0;
+  // The mobile card reveal adds/removes a 1rem flex gap; include it so scroll
+  // anchoring still leaves the panel fully below the fixed header.
+  const breathingRoom = 16 + Math.min(13, Math.max(8, window.innerHeight * 0.015));
+  const top = window.scrollY + element.getBoundingClientRect().top - headerHeight - breathingRoom;
+  const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
+
+  window.scrollTo({ top: Math.max(0, top), behavior });
+}
+
 function greatCirclePoints(start: THREE.Vector3, end: THREE.Vector3, segments = 72) {
   const startDirection = start.clone().normalize();
   const endDirection = end.clone().normalize();
@@ -864,11 +880,36 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
 
 export function InternationalSection() {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const globeWrapRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const activeCity = cities.find((city) => city.id === activeId) ?? null;
 
   const handleSelect = (cityId: string) => {
     setActiveId((current) => (current === cityId ? null : cityId));
   };
+
+  const handleReturnToGlobe = () => {
+    setActiveId(null);
+    window.requestAnimationFrame(() => {
+      scrollToMobilePanel(globeWrapRef.current);
+    });
+  };
+
+  useEffect(() => {
+    if (!activeCity || !window.matchMedia("(max-width: 48rem)").matches) return;
+
+    let secondFrame = 0;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        scrollToMobilePanel(cardRef.current);
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+    };
+  }, [activeCity]);
 
   return (
     <section
@@ -883,23 +924,34 @@ export function InternationalSection() {
 
       <header className="international-story-heading">
         <h2 id="international-title">
-          <span>Пять стран — один язык</span>
-          <span>профессионального развития</span>
+          <span className="international-story-title-wide">Пять стран — один язык</span>
+          <span className="international-story-title-wide">профессионального развития</span>
+          <span className="international-story-title-mobile">Профессиональное</span>
+          <span className="international-story-title-mobile">развитие</span>
         </h2>
       </header>
 
       <div className="international-story-stage">
-        <div className="international-story-globe-wrap">
+        <div className="international-story-globe-wrap" ref={globeWrapRef}>
           <InternationalGlobe activeId={activeId} onSelect={handleSelect} />
         </div>
 
         <aside
           className="international-story-card"
+          ref={cardRef}
           aria-live="polite"
           aria-hidden={!activeCity}
         >
           {activeCity && (
             <article key={activeCity.id}>
+              <button
+                type="button"
+                className="international-story-back"
+                onClick={handleReturnToGlobe}
+                aria-label="Вернуться к глобусу"
+              >
+                <i aria-hidden="true" />
+              </button>
               <div
                 className={`international-story-photo international-story-photo-${activeCity.id} has-image`}
               >
@@ -938,7 +990,10 @@ export function InternationalSection() {
                 ) : (
                   <ul>
                     {activeCity.details.map((detail) => (
-                      <li key={detail}>{detail}</li>
+                      <li key={detail}>
+                        <i className="international-story-list-arrow" aria-hidden="true" />
+                        <span>{detail}</span>
+                      </li>
                     ))}
                   </ul>
                 )}
@@ -948,17 +1003,19 @@ export function InternationalSection() {
         </aside>
 
         <div className="international-story-cities" role="group" aria-label="Выбор города">
-          {cities.map((city, index) => (
-            <button
-              type="button"
-              key={city.id}
-              aria-pressed={activeId === city.id}
-              onClick={() => handleSelect(city.id)}
-            >
-              <span>{index === 0 ? "00" : String(index).padStart(2, "0")}</span>
-              <strong>{city.city}</strong>
-            </button>
-          ))}
+          <div className="international-story-cities-track">
+            {cities.map((city, index) => (
+              <button
+                type="button"
+                key={city.id}
+                aria-pressed={activeId === city.id}
+                onClick={() => handleSelect(city.id)}
+              >
+                <span>{index === 0 ? "00" : String(index).padStart(2, "0")}</span>
+                <strong>{city.city}</strong>
+              </button>
+            ))}
+          </div>
         </div>
 
         <p className="international-story-hint" aria-hidden={Boolean(activeCity)}>

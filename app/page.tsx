@@ -72,17 +72,26 @@ export default function Home() {
             <a href="mailto:belkova0a@yandex.ru">
               <span>Email</span>
               <strong>belkova0a@yandex.ru</strong>
-              <b aria-hidden="true">↗</b>
+              <i
+                className="contact-action-icon contact-action-icon-external"
+                aria-hidden="true"
+              />
             </a>
             <a href="tel:+79162610658">
               <span>Телефон</span>
               <strong>+7 (916) 261-06-58</strong>
-              <b aria-hidden="true">↗</b>
+              <i
+                className="contact-action-icon contact-action-icon-external"
+                aria-hidden="true"
+              />
             </a>
             <a href="/olga-belkova-cv.pdf" download>
               <span>PDF</span>
               <strong>Скачать резюме</strong>
-              <b aria-hidden="true">↓</b>
+              <i
+                className="contact-action-icon contact-action-icon-down"
+                aria-hidden="true"
+              />
             </a>
           </div>
         </div>
@@ -98,7 +107,10 @@ export default function Home() {
 
         <footer>
           <p>Ольга Белкова · 2026</p>
-          <a href="#top">Наверх ↑</a>
+          <a href="#top">
+            Наверх
+            <i className="footer-up-icon" aria-hidden="true" />
+          </a>
         </footer>
       </section>
     </main>
