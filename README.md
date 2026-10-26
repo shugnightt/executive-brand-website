@@ -18,8 +18,11 @@ npm run dev
 ```bash
 npm run lint
 npm run build
-npm run start
 ```
 
+После production-build готовая статическая версия находится в директории `out/`.
+Её содержимое можно разместить в корне обычного веб-хостинга; запуск Node.js или
+`next start` в production не требуется.
+
 Тексты и профессиональные сведения берутся только из
-`Belkova_Website_Text_Package.md` и резюме `public/olga-belkova-cv.pdf`.
+`Belkova_Website_Text_Package.md` и резюме `assets/source/olga-belkova-cv.pdf`.

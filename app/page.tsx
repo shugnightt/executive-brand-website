@@ -101,17 +101,17 @@ export default function Home() {
             </a>
             <a href="tel:+79162610658">
               <span>Телефон</span>
-              <strong>+7 (916) 261-06-58</strong>
+              <strong>+7 916 261-06-58</strong>
               <i
                 className="contact-action-icon contact-action-icon-external"
                 aria-hidden="true"
               />
             </a>
-            <a href="/olga-belkova-cv.pdf" download>
-              <span>PDF</span>
-              <strong>Скачать резюме</strong>
+            <a href="https://t.me/OAbelkova">
+              <span>TELEGRAM</span>
+              <strong>@OAbelkova</strong>
               <i
-                className="contact-action-icon contact-action-icon-down"
+                className="contact-action-icon contact-action-icon-external"
                 aria-hidden="true"
               />
             </a>

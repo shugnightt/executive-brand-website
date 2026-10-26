@@ -234,7 +234,7 @@ export function HeroExperience({ image }: HeroExperienceProps) {
             belkova0a@yandex.ru
           </a>
           <a href="tel:+79162610658" tabIndex={menuOpen ? 0 : -1}>
-            +7 (916) 261-06-58
+            +7 916 261-06-58
           </a>
         </div>
 
@@ -245,8 +245,8 @@ export function HeroExperience({ image }: HeroExperienceProps) {
           <a href="https://vk.ru/podrostokcenter" tabIndex={menuOpen ? 0 : -1}>
             VK · Центр «Подросток»
           </a>
-          <a href="/olga-belkova-cv.pdf" download tabIndex={menuOpen ? 0 : -1}>
-            Скачать CV
+          <a href="https://t.me/OAbelkova" tabIndex={menuOpen ? 0 : -1}>
+            TELEGRAM
           </a>
         </div>
       </div>
@@ -272,10 +272,10 @@ export function HeroExperience({ image }: HeroExperienceProps) {
                     aria-hidden="true"
                   />
                 </a>
-                <a className="button button-quiet" href="/olga-belkova-cv.pdf" download>
-                  Скачать CV
+                <a className="button button-quiet" href="#contacts">
+                  Связаться
                   <span
-                    className="hero-action-icon hero-action-icon-download"
+                    className="hero-action-icon hero-action-icon-contact"
                     aria-hidden="true"
                   />
                 </a>

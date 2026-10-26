@@ -53,7 +53,7 @@ const cities: readonly City[] = [
       {
         meta: "1999–2005",
         title: "«Тур XXI века» · генеральный директор",
-        text: "Управление компанией, международные программы, партнёрства и переговоры.",
+        text: "Управление бизнесом, развитие международных связей, партнёрских проектов и деловых коммуникаций.",
       },
       {
         meta: "2017",
@@ -136,7 +136,7 @@ const cities: readonly City[] = [
       {
         meta: "2005–2012",
         title: "Международные инвестиционные проекты",
-        text: "Создание инвестиционного направления, формирование проектных команд и управление строительными проектами полного цикла.",
+        text: "Инвестиционные сделки и управление недвижимостью",
       },
     ],
   },
@@ -213,12 +213,21 @@ function scrollToMobilePanel(element: HTMLElement | null) {
   // The mobile card reveal adds/removes a 1rem flex gap; include it so scroll
   // anchoring still leaves the panel fully below the fixed header.
   const breathingRoom = 16 + Math.min(13, Math.max(8, window.innerHeight * 0.015));
-  const top = window.scrollY + element.getBoundingClientRect().top - headerHeight - breathingRoom;
-  const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ? "auto"
-    : "smooth";
+  let layoutTop = 0;
+  let current: HTMLElement | null = element;
 
-  window.scrollTo({ top: Math.max(0, top), behavior });
+  while (current) {
+    layoutTop += current.offsetTop;
+    current = current.offsetParent as HTMLElement | null;
+  }
+
+  const top = layoutTop - headerHeight - breathingRoom;
+  const root = document.documentElement;
+  const previousScrollBehavior = root.style.scrollBehavior;
+
+  root.style.scrollBehavior = "auto";
+  window.scrollTo({ left: 0, top: Math.max(0, top), behavior: "auto" });
+  root.style.scrollBehavior = previousScrollBehavior;
 }
 
 function greatCirclePoints(start: THREE.Vector3, end: THREE.Vector3, segments = 72) {
@@ -924,6 +933,7 @@ export function InternationalSection() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const globeWrapRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLElement>(null);
+  const citySelectorRef = useRef<HTMLDivElement>(null);
   const activeCity = cities.find((city) => city.id === activeId) ?? null;
 
   const handleSelect = (cityId: string) => {
@@ -933,6 +943,9 @@ export function InternationalSection() {
   const handleReturnToGlobe = () => {
     setActiveId(null);
     window.requestAnimationFrame(() => {
+      if (!window.matchMedia("(max-width: 48rem)").matches) return;
+
+      citySelectorRef.current?.scrollTo({ left: 0, behavior: "auto" });
       scrollToMobilePanel(globeWrapRef.current);
     });
   };
@@ -943,7 +956,9 @@ export function InternationalSection() {
     let secondFrame = 0;
     const firstFrame = window.requestAnimationFrame(() => {
       secondFrame = window.requestAnimationFrame(() => {
-        scrollToMobilePanel(cardRef.current);
+        const card = cardRef.current;
+        card?.focus({ preventScroll: true });
+        scrollToMobilePanel(card);
       });
     });
 
@@ -981,6 +996,7 @@ export function InternationalSection() {
         <aside
           className="international-story-card"
           ref={cardRef}
+          tabIndex={-1}
           aria-live="polite"
           aria-hidden={!activeCity}
         >
@@ -1018,7 +1034,7 @@ export function InternationalSection() {
                 <button
                   type="button"
                   className="international-story-close"
-                  onClick={() => setActiveId(null)}
+                  onClick={handleReturnToGlobe}
                   aria-label="Закрыть карточку и вернуть глобус в центр"
                 >
                   <span aria-hidden="true">×</span>
@@ -1045,7 +1061,12 @@ export function InternationalSection() {
           )}
         </aside>
 
-        <div className="international-story-cities" role="group" aria-label="Выбор города">
+        <div
+          className="international-story-cities"
+          ref={citySelectorRef}
+          role="group"
+          aria-label="Выбор города"
+        >
           <div className="international-story-cities-track">
             {cities.map((city, index) => (
               <button

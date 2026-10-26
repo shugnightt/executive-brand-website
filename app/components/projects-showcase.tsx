@@ -64,7 +64,7 @@ const projects: Project[] = [
     field: "Социально-экологический проект",
     role: "Автор проекта",
     summary:
-      "Объединяет upcycling, ESG и развитие творческих и предпринимательских навыков подростков.",
+      "Объединяет upcycling, ESG и развитие творческих и предпринимательских навыков у подростков.",
     mediaLabel: "Предметы и участники проекта",
   },
 ];
@@ -169,6 +169,7 @@ export function ProjectsShowcase({ images = {} }: { images?: ProjectMediaMap }) 
             <article
               className={`project-showcase-card ${isActive ? "is-active" : ""}`}
               key={project.key}
+              data-project={project.key}
               data-project-reveal
               data-visible="true"
               style={{ "--project-delay": `${index * 85}ms` } as CSSProperties}

@@ -1,6 +1,23 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+
+const mobileExpertiseQuery = "(max-width: 48rem)";
+
+function subscribeToMobileExpertise(callback: () => void) {
+  const mediaQuery = window.matchMedia(mobileExpertiseQuery);
+  mediaQuery.addEventListener("change", callback);
+
+  return () => mediaQuery.removeEventListener("change", callback);
+}
+
+function getMobileExpertiseSnapshot() {
+  return window.matchMedia(mobileExpertiseQuery).matches;
+}
+
+function getMobileExpertiseServerSnapshot() {
+  return false;
+}
 
 const expertiseItems = [
   {
@@ -28,6 +45,11 @@ const expertiseItems = [
 export function ExpertiseSection() {
   const [activeIndex, setActiveIndex] = useState<number | null>(0);
   const listRef = useRef<HTMLOListElement>(null);
+  const isMobile = useSyncExternalStore(
+    subscribeToMobileExpertise,
+    getMobileExpertiseSnapshot,
+    getMobileExpertiseServerSnapshot,
+  );
 
   const handleMobileScroll = () => {
     const list = listRef.current;
@@ -72,29 +94,41 @@ export function ExpertiseSection() {
             {expertiseItems.map((item, index) => {
               const isActive = activeIndex === index;
               const number = String(index + 1).padStart(2, "0");
+              const content = (
+                <>
+                  <span className="expertise-story-index">{number}</span>
+                  <span className="expertise-story-copy">
+                    <strong>{item.title}</strong>
+                    <span id={`expertise-detail-${number}`}>{item.text}</span>
+                  </span>
+                  {!isMobile ? (
+                    <span className="expertise-story-action" aria-hidden="true">
+                      {isActive ? "−" : "+"}
+                    </span>
+                  ) : null}
+                </>
+              );
 
               return (
                 <li
                   className={isActive ? "is-active" : undefined}
                   key={item.title}
                 >
-                  <button
-                    type="button"
-                    aria-expanded={isActive}
-                    aria-controls={`expertise-detail-${number}`}
-                    onClick={() => setActiveIndex(isActive ? null : index)}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onFocus={() => setActiveIndex(index)}
-                  >
-                    <span className="expertise-story-index">{number}</span>
-                    <span className="expertise-story-copy">
-                      <strong>{item.title}</strong>
-                      <span id={`expertise-detail-${number}`}>{item.text}</span>
-                    </span>
-                    <span className="expertise-story-action" aria-hidden="true">
-                      {isActive ? "−" : "+"}
-                    </span>
-                  </button>
+                  {isMobile ? (
+                    <article className="expertise-story-card">{content}</article>
+                  ) : (
+                    <button
+                      type="button"
+                      className="expertise-story-card"
+                      aria-expanded={isActive}
+                      aria-controls={`expertise-detail-${number}`}
+                      onClick={() => setActiveIndex(isActive ? null : index)}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      onFocus={() => setActiveIndex(index)}
+                    >
+                      {content}
+                    </button>
+                  )}
                 </li>
               );
             })}
