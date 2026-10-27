@@ -1,0 +1,539 @@
+{
+  "mode": "webgl",
+  "baseUrl": "http://localhost:4173/",
+  "capturedAt": "2026-10-27T17:10:25.420Z",
+  "viewports": [
+    {
+      "width": 360,
+      "height": 800,
+      "name": "360x800",
+      "metrics": {
+        "title": "Ольга Белкова — директор по развитию и руководитель стратегических проектов",
+        "bodyTextLength": 7266,
+        "elements": 555,
+        "canvases": 2,
+        "renderStates": [
+          "ready",
+          "ready"
+        ],
+        "resourceCount": 19,
+        "totalTransferSize": 16191465,
+        "resources": [
+          {
+            "name": "chunks/1t1v6s0w_foi1.css",
+            "initiatorType": "link",
+            "duration": 8,
+            "transferSize": 99689
+          },
+          {
+            "name": "chunks/3ll07n217cgxf.js",
+            "initiatorType": "link",
+            "duration": 12,
+            "transferSize": 22766
+          },
+          {
+            "name": "chunks/33g7_zjejejur.js",
+            "initiatorType": "script",
+            "duration": 35,
+            "transferSize": 196041
+          },
+          {
+            "name": "chunks/1upe53-127sm4.js",
+            "initiatorType": "script",
+            "duration": 36,
+            "transferSize": 227615
+          },
+          {
+            "name": "chunks/turbopack-23zfcqqn2vu_1.js",
+            "initiatorType": "script",
+            "duration": 40,
+            "transferSize": 10847
+          },
+          {
+            "name": "chunks/1d4h-sglyo8ft.js",
+            "initiatorType": "script",
+            "duration": 40,
+            "transferSize": 582
+          },
+          {
+            "name": "chunks/14mumt5_n0xhi.js",
+            "initiatorType": "script",
+            "duration": 44,
+            "transferSize": 58041
+          },
+          {
+            "name": "chunks/2h6gthrcsz3p3.js",
+            "initiatorType": "script",
+            "duration": 47,
+            "transferSize": 722678
+          },
+          {
+            "name": "images/Profile.jpg",
+            "initiatorType": "img",
+            "duration": 179,
+            "transferSize": 4059249
+          },
+          {
+            "name": "images/ai-simulator.jpg",
+            "initiatorType": "img",
+            "duration": 13,
+            "transferSize": 165237
+          },
+          {
+            "name": "images/era-of-science-fiction.png",
+            "initiatorType": "img",
+            "duration": 161,
+            "transferSize": 2499754
+          },
+          {
+            "name": "images/unity-of-generations.png",
+            "initiatorType": "img",
+            "duration": 165,
+            "transferSize": 3001414
+          },
+          {
+            "name": "images/composers-for-children.png",
+            "initiatorType": "img",
+            "duration": 168,
+            "transferSize": 2251143
+          },
+          {
+            "name": "images/ramonas-ex.png",
+            "initiatorType": "img",
+            "duration": 51,
+            "transferSize": 2025182
+          },
+          {
+            "name": "media/manrope-latin-wght-normal.1p_a2k8qd5zhp.woff2",
+            "initiatorType": "css",
+            "duration": 130,
+            "transferSize": 25136
+          },
+          {
+            "name": "media/manrope-cyrillic-wght-normal.1hmx3sz6swr8m.woff2",
+            "initiatorType": "css",
+            "duration": 120,
+            "transferSize": 14800
+          },
+          {
+            "name": "localhost:4173/favicon.png",
+            "initiatorType": "other",
+            "duration": 5,
+            "transferSize": 273799
+          },
+          {
+            "name": "globe/world-light.svg",
+            "initiatorType": "img",
+            "duration": 14,
+            "transferSize": 222407
+          },
+          {
+            "name": "images/tokyo.jpg",
+            "initiatorType": "img",
+            "duration": 13,
+            "transferSize": 315085
+          }
+        ]
+      }
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "name": "768x1024",
+      "metrics": {
+        "title": "Ольга Белкова — директор по развитию и руководитель стратегических проектов",
+        "bodyTextLength": 7266,
+        "elements": 555,
+        "canvases": 2,
+        "renderStates": [
+          "ready",
+          "ready"
+        ],
+        "resourceCount": 19,
+        "totalTransferSize": 16191465,
+        "resources": [
+          {
+            "name": "chunks/1t1v6s0w_foi1.css",
+            "initiatorType": "link",
+            "duration": 8,
+            "transferSize": 99689
+          },
+          {
+            "name": "chunks/3ll07n217cgxf.js",
+            "initiatorType": "link",
+            "duration": 12,
+            "transferSize": 22766
+          },
+          {
+            "name": "chunks/1d4h-sglyo8ft.js",
+            "initiatorType": "script",
+            "duration": 39,
+            "transferSize": 582
+          },
+          {
+            "name": "chunks/turbopack-23zfcqqn2vu_1.js",
+            "initiatorType": "script",
+            "duration": 35,
+            "transferSize": 10847
+          },
+          {
+            "name": "chunks/14mumt5_n0xhi.js",
+            "initiatorType": "script",
+            "duration": 44,
+            "transferSize": 58041
+          },
+          {
+            "name": "chunks/33g7_zjejejur.js",
+            "initiatorType": "script",
+            "duration": 26,
+            "transferSize": 196041
+          },
+          {
+            "name": "chunks/1upe53-127sm4.js",
+            "initiatorType": "script",
+            "duration": 37,
+            "transferSize": 227615
+          },
+          {
+            "name": "images/ai-simulator.jpg",
+            "initiatorType": "img",
+            "duration": 13,
+            "transferSize": 165237
+          },
+          {
+            "name": "chunks/2h6gthrcsz3p3.js",
+            "initiatorType": "script",
+            "duration": 48,
+            "transferSize": 722678
+          },
+          {
+            "name": "images/era-of-science-fiction.png",
+            "initiatorType": "img",
+            "duration": 175,
+            "transferSize": 2499754
+          },
+          {
+            "name": "images/Profile.jpg",
+            "initiatorType": "img",
+            "duration": 185,
+            "transferSize": 4059249
+          },
+          {
+            "name": "images/ramonas-ex.png",
+            "initiatorType": "img",
+            "duration": 53,
+            "transferSize": 2025182
+          },
+          {
+            "name": "images/unity-of-generations.png",
+            "initiatorType": "img",
+            "duration": 181,
+            "transferSize": 3001414
+          },
+          {
+            "name": "images/composers-for-children.png",
+            "initiatorType": "img",
+            "duration": 183,
+            "transferSize": 2251143
+          },
+          {
+            "name": "media/manrope-latin-wght-normal.1p_a2k8qd5zhp.woff2",
+            "initiatorType": "css",
+            "duration": 135,
+            "transferSize": 25136
+          },
+          {
+            "name": "media/manrope-cyrillic-wght-normal.1hmx3sz6swr8m.woff2",
+            "initiatorType": "css",
+            "duration": 124,
+            "transferSize": 14800
+          },
+          {
+            "name": "localhost:4173/favicon.png",
+            "initiatorType": "other",
+            "duration": 4,
+            "transferSize": 273799
+          },
+          {
+            "name": "globe/world-light.svg",
+            "initiatorType": "img",
+            "duration": 4,
+            "transferSize": 222407
+          },
+          {
+            "name": "images/tokyo.jpg",
+            "initiatorType": "img",
+            "duration": 4,
+            "transferSize": 315085
+          }
+        ]
+      }
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "name": "1024x768",
+      "metrics": {
+        "title": "Ольга Белкова — директор по развитию и руководитель стратегических проектов",
+        "bodyTextLength": 7583,
+        "elements": 560,
+        "canvases": 2,
+        "renderStates": [
+          "ready",
+          "ready"
+        ],
+        "resourceCount": 19,
+        "totalTransferSize": 16191465,
+        "resources": [
+          {
+            "name": "chunks/1t1v6s0w_foi1.css",
+            "initiatorType": "link",
+            "duration": 11,
+            "transferSize": 99689
+          },
+          {
+            "name": "chunks/3ll07n217cgxf.js",
+            "initiatorType": "link",
+            "duration": 15,
+            "transferSize": 22766
+          },
+          {
+            "name": "chunks/33g7_zjejejur.js",
+            "initiatorType": "script",
+            "duration": 38,
+            "transferSize": 196041
+          },
+          {
+            "name": "chunks/1upe53-127sm4.js",
+            "initiatorType": "script",
+            "duration": 40,
+            "transferSize": 227615
+          },
+          {
+            "name": "chunks/1d4h-sglyo8ft.js",
+            "initiatorType": "script",
+            "duration": 44,
+            "transferSize": 582
+          },
+          {
+            "name": "chunks/turbopack-23zfcqqn2vu_1.js",
+            "initiatorType": "script",
+            "duration": 42,
+            "transferSize": 10847
+          },
+          {
+            "name": "chunks/14mumt5_n0xhi.js",
+            "initiatorType": "script",
+            "duration": 46,
+            "transferSize": 58041
+          },
+          {
+            "name": "chunks/2h6gthrcsz3p3.js",
+            "initiatorType": "script",
+            "duration": 51,
+            "transferSize": 722678
+          },
+          {
+            "name": "images/Profile.jpg",
+            "initiatorType": "img",
+            "duration": 182,
+            "transferSize": 4059249
+          },
+          {
+            "name": "images/ai-simulator.jpg",
+            "initiatorType": "img",
+            "duration": 15,
+            "transferSize": 165237
+          },
+          {
+            "name": "images/era-of-science-fiction.png",
+            "initiatorType": "img",
+            "duration": 169,
+            "transferSize": 2499754
+          },
+          {
+            "name": "images/unity-of-generations.png",
+            "initiatorType": "img",
+            "duration": 173,
+            "transferSize": 3001414
+          },
+          {
+            "name": "images/composers-for-children.png",
+            "initiatorType": "img",
+            "duration": 177,
+            "transferSize": 2251143
+          },
+          {
+            "name": "images/ramonas-ex.png",
+            "initiatorType": "img",
+            "duration": 69,
+            "transferSize": 2025182
+          },
+          {
+            "name": "media/manrope-latin-wght-normal.1p_a2k8qd5zhp.woff2",
+            "initiatorType": "css",
+            "duration": 125,
+            "transferSize": 25136
+          },
+          {
+            "name": "media/manrope-cyrillic-wght-normal.1hmx3sz6swr8m.woff2",
+            "initiatorType": "css",
+            "duration": 113,
+            "transferSize": 14800
+          },
+          {
+            "name": "localhost:4173/favicon.png",
+            "initiatorType": "other",
+            "duration": 4,
+            "transferSize": 273799
+          },
+          {
+            "name": "globe/world-light.svg",
+            "initiatorType": "img",
+            "duration": 8,
+            "transferSize": 222407
+          },
+          {
+            "name": "images/tokyo.jpg",
+            "initiatorType": "img",
+            "duration": 4,
+            "transferSize": 315085
+          }
+        ]
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "name": "1440x900",
+      "metrics": {
+        "title": "Ольга Белкова — директор по развитию и руководитель стратегических проектов",
+        "bodyTextLength": 6953,
+        "elements": 560,
+        "canvases": 2,
+        "renderStates": [
+          "ready",
+          "ready"
+        ],
+        "resourceCount": 19,
+        "totalTransferSize": 16191465,
+        "resources": [
+          {
+            "name": "chunks/1t1v6s0w_foi1.css",
+            "initiatorType": "link",
+            "duration": 9,
+            "transferSize": 99689
+          },
+          {
+            "name": "chunks/3ll07n217cgxf.js",
+            "initiatorType": "link",
+            "duration": 12,
+            "transferSize": 22766
+          },
+          {
+            "name": "chunks/33g7_zjejejur.js",
+            "initiatorType": "script",
+            "duration": 25,
+            "transferSize": 196041
+          },
+          {
+            "name": "chunks/turbopack-23zfcqqn2vu_1.js",
+            "initiatorType": "script",
+            "duration": 35,
+            "transferSize": 10847
+          },
+          {
+            "name": "chunks/1upe53-127sm4.js",
+            "initiatorType": "script",
+            "duration": 37,
+            "transferSize": 227615
+          },
+          {
+            "name": "chunks/1d4h-sglyo8ft.js",
+            "initiatorType": "script",
+            "duration": 39,
+            "transferSize": 582
+          },
+          {
+            "name": "chunks/14mumt5_n0xhi.js",
+            "initiatorType": "script",
+            "duration": 42,
+            "transferSize": 58041
+          },
+          {
+            "name": "chunks/2h6gthrcsz3p3.js",
+            "initiatorType": "script",
+            "duration": 45,
+            "transferSize": 722678
+          },
+          {
+            "name": "images/Profile.jpg",
+            "initiatorType": "img",
+            "duration": 187,
+            "transferSize": 4059249
+          },
+          {
+            "name": "images/ai-simulator.jpg",
+            "initiatorType": "img",
+            "duration": 13,
+            "transferSize": 165237
+          },
+          {
+            "name": "images/era-of-science-fiction.png",
+            "initiatorType": "img",
+            "duration": 174,
+            "transferSize": 2499754
+          },
+          {
+            "name": "images/unity-of-generations.png",
+            "initiatorType": "img",
+            "duration": 178,
+            "transferSize": 3001414
+          },
+          {
+            "name": "images/composers-for-children.png",
+            "initiatorType": "img",
+            "duration": 181,
+            "transferSize": 2251143
+          },
+          {
+            "name": "images/ramonas-ex.png",
+            "initiatorType": "img",
+            "duration": 49,
+            "transferSize": 2025182
+          },
+          {
+            "name": "media/manrope-latin-wght-normal.1p_a2k8qd5zhp.woff2",
+            "initiatorType": "css",
+            "duration": 139,
+            "transferSize": 25136
+          },
+          {
+            "name": "media/manrope-cyrillic-wght-normal.1hmx3sz6swr8m.woff2",
+            "initiatorType": "css",
+            "duration": 127,
+            "transferSize": 14800
+          },
+          {
+            "name": "localhost:4173/favicon.png",
+            "initiatorType": "other",
+            "duration": 5,
+            "transferSize": 273799
+          },
+          {
+            "name": "globe/world-light.svg",
+            "initiatorType": "img",
+            "duration": 5,
+            "transferSize": 222407
+          },
+          {
+            "name": "images/tokyo.jpg",
+            "initiatorType": "img",
+            "duration": 4,
+            "transferSize": 315085
+          }
+        ]
+      }
+    }
+  ]
+}

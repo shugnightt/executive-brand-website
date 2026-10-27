@@ -13,6 +13,8 @@
 # testing
 /coverage
 
+.doaid/
+
 # next.js
 /.next/
 /out/
