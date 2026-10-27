@@ -7,7 +7,10 @@ import { resolve } from 'node:path';
 // MODE=fallback -> doaid headless-shell with --disable-gpu (orthographic fallback)
 const MODE = process.env.MODE || 'webgl';
 const ROOT = process.cwd();
-const OUT_DIR = resolve(ROOT, 'tests', 'visual', 'baseline', MODE);
+// CAPTURE_DIR='baseline' (default) writes the reference; any other value
+// (e.g. 'current') writes a comparison snapshot that never touches the baseline.
+const CAPTURE_DIR = process.env.CAPTURE_DIR || 'baseline';
+const OUT_DIR = resolve(ROOT, 'tests', 'visual', CAPTURE_DIR, MODE);
 const BASE_URL = process.env.BASE_URL || 'http://localhost:4173/';
 // Optional: explicit executable path for the fallback mode (e.g. doaid headless-shell).
 const HS = process.env.HS;

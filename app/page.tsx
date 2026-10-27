@@ -13,36 +13,43 @@ import {
 
 type MediaSource = HeroMediaSource;
 
-// All photography is connected here. The first version intentionally uses
-// editorial placeholders until approved photographs are supplied.
+// All photography is connected here. WebP renditions are generated from
+// assets/originals/ by scripts/optimize-images.mjs; originals stay out of
+// the public bundle.
 const siteImages: {
   hero?: MediaSource;
   profile?: MediaSource;
   projects?: ProjectMediaMap;
 } = {
   hero: {
-    desktop: "/images/Profile.jpg",
+    desktop: "/images/Profile.webp",
+    mobile: "/images/Profile-mobile.webp",
     alt: "Ольга Белкова",
   },
   projects: {
     ai: {
-      desktop: "/images/ai-simulator.jpg",
+      desktop: "/images/ai-simulator.webp",
+      mobile: "/images/ai-simulator-mobile.webp",
       alt: "Команда проекта AI-симулятора в Государственной Думе",
     },
     fantasy: {
-      desktop: "/images/era-of-science-fiction.png",
+      desktop: "/images/era-of-science-fiction.webp",
+      mobile: "/images/era-of-science-fiction-mobile.webp",
       alt: "Участники культурно-образовательного проекта «Эра Фантастики»",
     },
     generations: {
-      desktop: "/images/unity-of-generations.png",
+      desktop: "/images/unity-of-generations.webp",
+      mobile: "/images/unity-of-generations-mobile.webp",
       alt: "Участники проекта «Единство поколений» на открытом мероприятии",
     },
     composers: {
-      desktop: "/images/composers-for-children.png",
+      desktop: "/images/composers-for-children.webp",
+      mobile: "/images/composers-for-children-mobile.webp",
       alt: "Участники концертной программы «Композиторы детям»",
     },
     ramonas: {
-      desktop: "/images/ramonas-ex.png",
+      desktop: "/images/ramonas-ex.webp",
+      mobile: "/images/ramonas-ex-mobile.webp",
       alt: "Показ социально-экологического проекта Ramona’s Ex",
     },
   },

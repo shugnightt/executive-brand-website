@@ -34,7 +34,14 @@ function Portrait({ image, className = "" }: { image?: HeroMediaSource; classNam
       {image ? (
         <picture>
           {image.mobile ? <source media="(max-width: 48rem)" srcSet={image.mobile} /> : null}
-          <img src={image.desktop} alt={image.alt} />
+          <img
+            src={image.desktop}
+            alt={image.alt}
+            width={3000}
+            height={4000}
+            fetchPriority="high"
+            decoding="async"
+          />
         </picture>
       ) : (
         <div className="hero-image-placeholder" aria-hidden="true">

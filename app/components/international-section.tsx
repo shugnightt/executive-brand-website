@@ -36,7 +36,7 @@ const cities: readonly City[] = [
     latitude: 55.7558,
     longitude: 37.6173,
     image: {
-      src: "/images/Moscow.jpg",
+      src: "/images/Moscow.webp",
       alt: "Панорама Московского Кремля и Москвы-реки",
       position: "center 56%",
     },
@@ -71,7 +71,7 @@ const cities: readonly City[] = [
     latitude: 35.6762,
     longitude: 139.6503,
     image: {
-      src: "/images/tokyo.jpg",
+      src: "/images/tokyo.webp",
       alt: "Панорама Токио с Токийской телебашней",
       position: "center 50%",
     },
@@ -97,7 +97,7 @@ const cities: readonly City[] = [
     latitude: 44.7866,
     longitude: 20.4489,
     image: {
-      src: "/images/belgrade.jpg",
+      src: "/images/belgrade.webp",
       alt: "Панорама Белграда",
       position: "center 52%",
     },
@@ -128,7 +128,7 @@ const cities: readonly City[] = [
     latitude: 42.4304,
     longitude: 19.2594,
     image: {
-      src: "/images/podgorica.jpg",
+      src: "/images/podgorica.webp",
       alt: "Панорама Подгорицы и мост Миллениум",
       position: "center 50%",
     },
@@ -149,7 +149,7 @@ const cities: readonly City[] = [
     latitude: 42.6977,
     longitude: 23.3219,
     image: {
-      src: "/images/sofia.jpg",
+      src: "/images/sofia.webp",
       alt: "Собор Александра Невского в Софии",
       position: "center 52%",
     },
@@ -170,7 +170,7 @@ const cities: readonly City[] = [
     latitude: 34.7754,
     longitude: 32.4245,
     image: {
-      src: "/images/nicosia.jpg",
+      src: "/images/nicosia.webp",
       alt: "Городская улица на Кипре",
       position: "center 50%",
     },

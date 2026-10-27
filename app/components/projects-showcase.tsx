@@ -215,7 +215,7 @@ export function ProjectsShowcase({ images = {} }: { images?: ProjectMediaMap }) 
                         {image.mobile ? (
                           <source media="(max-width: 48rem)" srcSet={image.mobile} />
                         ) : null}
-                        <img src={image.desktop} alt={image.alt} />
+                        <img src={image.desktop} alt={image.alt} loading="lazy" decoding="async" />
                       </picture>
                     ) : (
                       <div className="project-showcase-placeholder" aria-hidden="true">
