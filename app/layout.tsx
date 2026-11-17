@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: "Ольга Белкова — директор по развитию и руководитель стратегических проектов",
   description:
     "Ольга Белкова — руководитель стратегических проектов с опытом более 20 лет. ESG, развитие человеческого капитала, образовательные, культурные и социально значимые инициативы.",
+  alternates: {
+    canonical: "/",
+  },
   icons: {
     icon: "/favicon.png",
   },
@@ -17,8 +20,24 @@ export const metadata: Metadata = {
     title: "Ольга Белкова — стратегические проекты и развитие",
     description:
       "Стратегия, ESG, человеческий капитал, молодёжная политика и общественно значимые проекты.",
-    type: "website",
+    siteName: "Ольга Белкова",
     locale: "ru_RU",
+    type: "website",
+    images: [
+      {
+        url: "/images/Profile.webp",
+        width: 3000,
+        height: 4000,
+        alt: "Ольга Белкова",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Ольга Белкова — стратегические проекты и развитие",
+    description:
+      "Стратегия, ESG, человеческий капитал, молодёжная политика и общественно значимые проекты.",
+    images: ["/images/Profile.webp"],
   },
 };
 
@@ -35,7 +54,23 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ru">
-      <body>{children}</body>
+      <body>
+        {children}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Person",
+              name: "Ольга Белкова",
+              url: siteUrl.toString(),
+              image: new URL("/images/Profile.webp", siteUrl).toString(),
+              jobTitle: "Директор по развитию",
+              worksFor: { "@type": "Organization", name: "Executive brand" },
+            }),
+          }}
+        />
+      </body>
     </html>
   );
 }
