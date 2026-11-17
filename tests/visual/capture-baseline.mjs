@@ -33,11 +33,16 @@ const watchdog = setTimeout(() => {
 
 mkdirSync(OUT_DIR, { recursive: true });
 
+// fallback mode must disable WebGL entirely (recent headless-shell ships
+// SwiftShader WebGL, which would otherwise render `ready` frames and defeat
+// the no-WebGL regression reference). --disable-webgl+--disable-webgl2 force
+// the orthographic fallback DOM so `data-render-state` settles on "fallback".
+const fallbackArgs = ['--no-sandbox', '--disable-gpu', '--disable-webgl', '--disable-webgl2'];
 const launchOptions = MODE === 'webgl'
   ? { channel: CHROME_CHANNEL, headless: true, timeout: 20000, args: ['--no-sandbox'] }
   : HS
-    ? { executablePath: HS, headless: true, timeout: 20000, args: ['--no-sandbox', '--disable-gpu'] }
-    : { headless: true, timeout: 20000, args: ['--no-sandbox', '--disable-gpu'] };
+    ? { executablePath: HS, headless: true, timeout: 20000, args: fallbackArgs }
+    : { headless: true, timeout: 20000, args: fallbackArgs };
 const browser = await chromium.launch(launchOptions);
 
 const summary = { mode: MODE, baseUrl: BASE_URL, capturedAt: new Date().toISOString(), viewports: [] };

@@ -1,7 +1,31 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
-import * as THREE from "three";
+import {
+  ACESFilmicToneMapping,
+  AmbientLight,
+  BufferGeometry,
+  CanvasTexture,
+  Color,
+  FrontSide,
+  Group,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Material,
+  MathUtils,
+  Mesh,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PointLight,
+  Scene,
+  SpotLight,
+  SRGBColorSpace,
+  Texture,
+  Uniform,
+  Vector3,
+  WebGLRenderer,
+} from "three";
 import { TextGeometry } from "three/examples/jsm/geometries/TextGeometry.js";
 import {
   FontLoader,
@@ -19,8 +43,8 @@ type KineticTextCylinderProps = {
 };
 
 type CylinderFadeUniforms = {
-  center: THREE.Uniform<THREE.Vector3>;
-  axis: THREE.Uniform<THREE.Vector3>;
+  center: Uniform<Vector3>;
+  axis: Uniform<Vector3>;
 };
 
 const BACKGROUND = 0x050505;
@@ -32,7 +56,7 @@ const ROTATION_SPEED = 0.1566;
 const FADE_START = 0.309016994;
 const FADE_END = 0.669130606;
 
-function bendAroundCylinder(geometry: THREE.BufferGeometry, radius: number) {
+function bendAroundCylinder(geometry: BufferGeometry, radius: number) {
   const positions = geometry.getAttribute("position");
 
   for (let index = 0; index < positions.count; index += 1) {
@@ -56,7 +80,7 @@ function bendAroundCylinder(geometry: THREE.BufferGeometry, radius: number) {
   geometry.computeBoundingSphere();
 }
 
-function centerAndFitGeometry(geometry: THREE.BufferGeometry, maxWidth: number) {
+function centerAndFitGeometry(geometry: BufferGeometry, maxWidth: number) {
   geometry.computeBoundingBox();
   const initialBounds = geometry.boundingBox;
   if (!initialBounds) return;
@@ -102,8 +126,8 @@ function wrapCanvasLabel(
 
 function createLabelTexture(
   label: string,
-  renderer: THREE.WebGLRenderer,
-  textures: Set<THREE.Texture>,
+  renderer: WebGLRenderer,
+  textures: Set<Texture>,
 ) {
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
@@ -127,11 +151,11 @@ function createLabelTexture(
     context.fillText(line, canvas.width / 2, firstLineY + lineIndex * lineHeight);
   });
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.magFilter = LinearFilter;
   texture.generateMipmaps = true;
   texture.needsUpdate = true;
   textures.add(texture);
@@ -140,14 +164,14 @@ function createLabelTexture(
 }
 
 function applyCylinderFade(
-  material: THREE.MeshStandardMaterial,
+  material: MeshStandardMaterial,
   uniforms: CylinderFadeUniforms,
   programKey: string,
 ) {
   material.transparent = true;
   material.depthWrite = false;
   material.depthTest = true;
-  material.side = THREE.FrontSide;
+  material.side = FrontSide;
 
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uCylinderCenter = uniforms.center;
@@ -220,7 +244,7 @@ function createValueGeometry(value: string, font: ReturnType<FontLoader["parse"]
 }
 
 function createLabelGeometry() {
-  const geometry = new THREE.PlaneGeometry(5.15, 1.12, 40, 1);
+  const geometry = new PlaneGeometry(5.15, 1.12, 40, 1);
   bendAroundCylinder(geometry, VALUE_CURVE_RADIUS);
   return geometry;
 }
@@ -238,7 +262,7 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
     if (!canvas || !container) return;
 
     let disposed = false;
-    let renderer: THREE.WebGLRenderer | null = null;
+    let renderer: WebGLRenderer | null = null;
     let resizeObserver: ResizeObserver | null = null;
     let intersectionObserver: IntersectionObserver | null = null;
     let running = false;
@@ -252,9 +276,9 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
     let settledResizeTimer = 0;
     let orientationResizeTimer = 0;
 
-    const geometries = new Set<THREE.BufferGeometry>();
-    const materials = new Set<THREE.Material>();
-    const textures = new Set<THREE.Texture>();
+    const geometries = new Set<BufferGeometry>();
+    const materials = new Set<Material>();
+    const textures = new Set<Texture>();
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const disposeResources = () => {
@@ -274,35 +298,35 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
         if (document.fonts?.ready) await document.fonts.ready;
         if (disposed) return;
 
-        renderer = new THREE.WebGLRenderer({
+        renderer = new WebGLRenderer({
           canvas,
           antialias: true,
           alpha: false,
           powerPreference: "high-performance",
         });
         renderer.setClearColor(BACKGROUND, 1);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.outputColorSpace = SRGBColorSpace;
+        renderer.toneMapping = ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.08;
         renderer.shadowMap.enabled = false;
 
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(BACKGROUND);
+        const scene = new Scene();
+        scene.background = new Color(BACKGROUND);
 
-        const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 60);
+        const camera = new PerspectiveCamera(31, 1, 0.1, 60);
         camera.position.set(0, 0, 13.5);
 
-        const tiltGroup = new THREE.Group();
-        const spinnerGroup = new THREE.Group();
+        const tiltGroup = new Group();
+        const spinnerGroup = new Group();
         tiltGroup.add(spinnerGroup);
         scene.add(tiltGroup);
 
         const fadeUniforms: CylinderFadeUniforms = {
-          center: new THREE.Uniform(new THREE.Vector3()),
-          axis: new THREE.Uniform(new THREE.Vector3(0, 1, 0)),
+          center: new Uniform(new Vector3()),
+          axis: new Uniform(new Vector3(0, 1, 0)),
         };
 
-        const valueMaterial = new THREE.MeshStandardMaterial({
+        const valueMaterial = new MeshStandardMaterial({
           color: 0xeeeede,
           metalness: 0.16,
           roughness: 0.3,
@@ -315,7 +339,7 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
 
         metricItems.forEach((metric, metricIndex) => {
           const angle = (metricIndex / metricItems.length) * FULL_CIRCLE;
-          const metricGroup = new THREE.Group();
+          const metricGroup = new Group();
           metricGroup.position.set(
             Math.sin(angle) * CYLINDER_RADIUS,
             0,
@@ -325,12 +349,12 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
 
           const valueGeometry = createValueGeometry(metric.value, font);
           geometries.add(valueGeometry);
-          const valueMesh = new THREE.Mesh(valueGeometry, valueMaterial);
+          const valueMesh = new Mesh(valueGeometry, valueMaterial);
           valueMesh.position.y = 0.38;
           metricGroup.add(valueMesh);
 
           const labelTexture = createLabelTexture(metric.label, renderer!, textures);
-          const labelMaterial = new THREE.MeshStandardMaterial({
+          const labelMaterial = new MeshStandardMaterial({
             color: 0xffffff,
             map: labelTexture,
             transparent: true,
@@ -342,17 +366,17 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
 
           const labelGeometry = createLabelGeometry();
           geometries.add(labelGeometry);
-          const labelMesh = new THREE.Mesh(labelGeometry, labelMaterial);
+          const labelMesh = new Mesh(labelGeometry, labelMaterial);
           labelMesh.position.set(0, -1.08, 0.025);
           metricGroup.add(labelMesh);
 
           spinnerGroup.add(metricGroup);
         });
 
-        const ambient = new THREE.AmbientLight(0xffffff, 0.08);
+        const ambient = new AmbientLight(0xffffff, 0.08);
         scene.add(ambient);
 
-        const keyLight = new THREE.SpotLight(
+        const keyLight = new SpotLight(
           0xffffff,
           760,
           16,
@@ -364,11 +388,11 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
         keyLight.target.position.set(0, 0, 0);
         scene.add(keyLight, keyLight.target);
 
-        const fillLight = new THREE.PointLight(0xcbd4ff, 95, 11, 3.6);
+        const fillLight = new PointLight(0xcbd4ff, 95, 11, 3.6);
         fillLight.position.set(-4.2, -2.2, 7.4);
         scene.add(fillLight);
 
-        const edgeLight = new THREE.PointLight(0xffdfc2, 65, 9, 4);
+        const edgeLight = new PointLight(0xffdfc2, 65, 9, 4);
         edgeLight.position.set(4.5, 2.7, 4.8);
         scene.add(edgeLight);
 
@@ -418,12 +442,12 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
           spinnerGroup.rotation.y =
             (spinnerGroup.rotation.y + deltaRotation) % FULL_CIRCLE;
 
-          const sampledVelocity = THREE.MathUtils.clamp(
+          const sampledVelocity = MathUtils.clamp(
             deltaRotation / elapsed,
             -0.65,
             0.65,
           );
-          dragVelocity = THREE.MathUtils.lerp(dragVelocity, sampledVelocity, 0.28);
+          dragVelocity = MathUtils.lerp(dragVelocity, sampledVelocity, 0.28);
           lastPointerX = event.clientX;
           lastPointerTime = now;
           renderOnce();
@@ -491,7 +515,7 @@ export function KineticTextCylinder({ metrics }: KineticTextCylinderProps) {
           camera.updateProjectionMatrix();
 
           const widthScale = width < 430 ? 0.9 : width < 700 ? 0.94 : 1;
-          const compactHeightScale = THREE.MathUtils.clamp(260 / height, 1, 1.55);
+          const compactHeightScale = MathUtils.clamp(260 / height, 1, 1.55);
           const scale = Math.min(widthScale * compactHeightScale, 1.2);
           tiltGroup.scale.setScalar(scale);
           renderOnce();

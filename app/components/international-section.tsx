@@ -1,8 +1,35 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import * as THREE from "three";
+import {
+  ACESFilmicToneMapping,
+  BackSide,
+  BufferGeometry,
+  DirectionalLight,
+  DoubleSide,
+  Group,
+  HemisphereLight,
+  Line,
+  LineBasicMaterial,
+  Material,
+  MathUtils,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  PerspectiveCamera,
+  PointLight,
+  Quaternion,
+  RepeatWrapping,
+  RingGeometry,
+  Scene,
+  SphereGeometry,
+  SRGBColorSpace,
+  Texture,
+  TextureLoader,
+  Vector3,
+  WebGLRenderer,
+} from "three";
 
 type CityDetail = {
   meta: string;
@@ -192,7 +219,7 @@ function cityVector(city: Pick<City, "latitude" | "longitude">, radius = GLOBE_R
   const longitude = city.longitude * DEG_TO_RAD;
   const latitudeRadius = Math.cos(latitude) * radius;
 
-  return new THREE.Vector3(
+  return new Vector3(
     latitudeRadius * Math.sin(longitude),
     Math.sin(latitude) * radius,
     latitudeRadius * Math.cos(longitude),
@@ -230,12 +257,12 @@ function scrollToMobilePanel(element: HTMLElement | null) {
   root.style.scrollBehavior = previousScrollBehavior;
 }
 
-function greatCirclePoints(start: THREE.Vector3, end: THREE.Vector3, segments = 72) {
+function greatCirclePoints(start: Vector3, end: Vector3, segments = 72) {
   const startDirection = start.clone().normalize();
   const endDirection = end.clone().normalize();
-  const angle = Math.acos(THREE.MathUtils.clamp(startDirection.dot(endDirection), -1, 1));
+  const angle = Math.acos(MathUtils.clamp(startDirection.dot(endDirection), -1, 1));
   const sinAngle = Math.sin(angle);
-  const points: THREE.Vector3[] = [];
+  const points: Vector3[] = [];
 
   for (let index = 0; index <= segments; index += 1) {
     const progress = index / segments;
@@ -264,10 +291,10 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const markerRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const leaderLineRefs = useRef<Array<SVGLineElement | null>>([]);
-  const worldRef = useRef<THREE.Group | null>(null);
+  const worldRef = useRef<Group | null>(null);
   const activeIdRef = useRef<string | null>(activeId);
-  const startQuaternionRef = useRef(new THREE.Quaternion());
-  const targetQuaternionRef = useRef(new THREE.Quaternion());
+  const startQuaternionRef = useRef(new Quaternion());
+  const targetQuaternionRef = useRef(new Quaternion());
   const transitionStartedAtRef = useRef(0);
   const idleResumeAtRef = useRef(0);
   const [renderState, setRenderState] = useState<"loading" | "ready" | "fallback">(
@@ -287,7 +314,7 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
     startQuaternionRef.current.copy(world.quaternion);
     targetQuaternionRef.current.setFromUnitVectors(
       cityVector(selected).normalize(),
-      new THREE.Vector3(0, 0, 1),
+      new Vector3(0, 0, 1),
     );
     transitionStartedAtRef.current = performance.now();
     idleResumeAtRef.current = performance.now() + 1650;
@@ -298,7 +325,7 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
-    let renderer: THREE.WebGLRenderer | null = null;
+    let renderer: WebGLRenderer | null = null;
     let resizeObserver: ResizeObserver | null = null;
     let intersectionObserver: IntersectionObserver | null = null;
     let disposed = false;
@@ -310,18 +337,18 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
     let removeContextListeners = () => {};
     let removeMotionListener = () => {};
 
-    const geometries = new Set<THREE.BufferGeometry>();
-    const materials = new Set<THREE.Material>();
-    const textures = new Set<THREE.Texture>();
+    const geometries = new Set<BufferGeometry>();
+    const materials = new Set<Material>();
+    const textures = new Set<Texture>();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const vectors = cities.map((city) => cityVector(city, GLOBE_RADIUS + 0.035));
 
-    const registerGeometry = <T extends THREE.BufferGeometry>(geometry: T) => {
+    const registerGeometry = <T extends BufferGeometry>(geometry: T) => {
       geometries.add(geometry);
       return geometry;
     };
 
-    const registerMaterial = <T extends THREE.Material>(material: T) => {
+    const registerMaterial = <T extends Material>(material: T) => {
       materials.add(material);
       return material;
     };
@@ -339,26 +366,26 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
     };
 
     try {
-      renderer = new THREE.WebGLRenderer({
+      renderer = new WebGLRenderer({
         canvas,
         antialias: true,
         alpha: true,
         powerPreference: "high-performance",
       });
       renderer.setClearColor(0x000000, 0);
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.outputColorSpace = SRGBColorSpace;
+      renderer.toneMapping = ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.18;
 
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(33, 1, 0.1, 30);
+      const scene = new Scene();
+      const camera = new PerspectiveCamera(33, 1, 0.1, 30);
       camera.position.set(0, 0, 6.2);
 
-      const world = new THREE.Group();
+      const world = new Group();
       const initialHub = cities.find((city) => city.id === "moscow")!;
       world.quaternion.setFromUnitVectors(
         cityVector(initialHub).normalize(),
-        new THREE.Vector3(0, 0, 1),
+        new Vector3(0, 0, 1),
       );
       worldRef.current = world;
       idleResumeAtRef.current = performance.now() + 1200;
@@ -369,12 +396,12 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
         startQuaternionRef.current.copy(world.quaternion);
         targetQuaternionRef.current.setFromUnitVectors(
           cityVector(initiallySelected).normalize(),
-          new THREE.Vector3(0, 0, 1),
+          new Vector3(0, 0, 1),
         );
         transitionStartedAtRef.current = performance.now();
       }
 
-      const globeTexture = new THREE.TextureLoader().load(
+      const globeTexture = new TextureLoader().load(
         "/globe/world-light.svg",
         () => {
           if (!disposed) setRenderState("ready");
@@ -385,13 +412,13 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
           if (!disposed) setRenderState("fallback");
         },
       );
-      globeTexture.colorSpace = THREE.SRGBColorSpace;
-      globeTexture.wrapS = THREE.RepeatWrapping;
+      globeTexture.colorSpace = SRGBColorSpace;
+      globeTexture.wrapS = RepeatWrapping;
       globeTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 12);
       textures.add(globeTexture);
 
       const globeMaterial = registerMaterial(
-        new THREE.MeshPhysicalMaterial({
+        new MeshPhysicalMaterial({
           color: 0xffffff,
           map: globeTexture,
           metalness: 0.03,
@@ -400,27 +427,27 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
           clearcoatRoughness: 0.72,
         }),
       );
-      const globeGeometry = registerGeometry(new THREE.SphereGeometry(GLOBE_RADIUS, 96, 64));
-      const globeMesh = new THREE.Mesh(globeGeometry, globeMaterial);
+      const globeGeometry = registerGeometry(new SphereGeometry(GLOBE_RADIUS, 96, 64));
+      const globeMesh = new Mesh(globeGeometry, globeMaterial);
       globeMesh.rotation.y = -Math.PI / 2;
       world.add(globeMesh);
 
       const atmosphereMaterial = registerMaterial(
-        new THREE.MeshBasicMaterial({
+        new MeshBasicMaterial({
           color: 0xe5e4df,
           transparent: true,
           opacity: 0.14,
-          side: THREE.BackSide,
+          side: BackSide,
           depthWrite: false,
         }),
       );
       const atmosphereGeometry = registerGeometry(
-        new THREE.SphereGeometry(GLOBE_RADIUS * 1.035, 64, 48),
+        new SphereGeometry(GLOBE_RADIUS * 1.035, 64, 48),
       );
-      world.add(new THREE.Mesh(atmosphereGeometry, atmosphereMaterial));
+      world.add(new Mesh(atmosphereGeometry, atmosphereMaterial));
 
       const gridMaterial = registerMaterial(
-        new THREE.LineBasicMaterial({
+        new LineBasicMaterial({
           color: 0x4c504b,
           transparent: true,
           opacity: 0.27,
@@ -429,32 +456,32 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
       );
 
       for (let latitude = -60; latitude <= 60; latitude += 30) {
-        const points: THREE.Vector3[] = [];
+        const points: Vector3[] = [];
         for (let longitude = -180; longitude <= 180; longitude += 3) {
           points.push(cityVector({ latitude, longitude }, GLOBE_RADIUS * 1.004));
         }
-        const geometry = registerGeometry(new THREE.BufferGeometry().setFromPoints(points));
-        world.add(new THREE.Line(geometry, gridMaterial));
+        const geometry = registerGeometry(new BufferGeometry().setFromPoints(points));
+        world.add(new Line(geometry, gridMaterial));
       }
 
       for (let longitude = -150; longitude <= 180; longitude += 30) {
-        const points: THREE.Vector3[] = [];
+        const points: Vector3[] = [];
         for (let latitude = -90; latitude <= 90; latitude += 3) {
           points.push(cityVector({ latitude, longitude }, GLOBE_RADIUS * 1.004));
         }
-        const geometry = registerGeometry(new THREE.BufferGeometry().setFromPoints(points));
-        world.add(new THREE.Line(geometry, gridMaterial));
+        const geometry = registerGeometry(new BufferGeometry().setFromPoints(points));
+        world.add(new Line(geometry, gridMaterial));
       }
 
       const routeMaterial = registerMaterial(
-        new THREE.LineBasicMaterial({
+        new LineBasicMaterial({
           color: 0x171817,
           transparent: true,
           opacity: 0.7,
           depthWrite: false,
         }),
       );
-      const routeGeometries: THREE.BufferGeometry[] = [];
+      const routeGeometries: BufferGeometry[] = [];
       const routeStartedAt = performance.now();
       const moscow = cities.find((city) => city.id === "moscow")!;
       const moscowVector = cityVector(moscow);
@@ -464,11 +491,11 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
         .forEach((city) => {
           const routePoints = greatCirclePoints(moscowVector, cityVector(city));
           const geometry = registerGeometry(
-            new THREE.BufferGeometry().setFromPoints(routePoints),
+            new BufferGeometry().setFromPoints(routePoints),
           );
           geometry.setDrawRange(0, reducedMotion.matches ? routePoints.length : 0);
       routeGeometries.push(geometry);
-          world.add(new THREE.Line(geometry, routeMaterial));
+          world.add(new Line(geometry, routeMaterial));
         });
 
       const handleMotionChange = () => {
@@ -484,38 +511,38 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
         reducedMotion.removeEventListener("change", handleMotionChange);
       };
 
-      const markerCores: THREE.MeshBasicMaterial[] = [];
-      const markerHalos: THREE.MeshBasicMaterial[] = [];
-      const markerGroups: THREE.Group[] = [];
+      const markerCores: MeshBasicMaterial[] = [];
+      const markerHalos: MeshBasicMaterial[] = [];
+      const markerGroups: Group[] = [];
 
       vectors.forEach((position) => {
-        const marker = new THREE.Group();
+        const marker = new Group();
         marker.position.copy(position);
         marker.quaternion.setFromUnitVectors(
-          new THREE.Vector3(0, 0, 1),
+          new Vector3(0, 0, 1),
           position.clone().normalize(),
         );
 
         const coreMaterial = registerMaterial(
-          new THREE.MeshBasicMaterial({ color: 0x0b0b0b, depthTest: true }),
+          new MeshBasicMaterial({ color: 0x0b0b0b, depthTest: true }),
         );
-        const core = new THREE.Mesh(
-          registerGeometry(new THREE.SphereGeometry(0.044, 18, 12)),
+        const core = new Mesh(
+          registerGeometry(new SphereGeometry(0.044, 18, 12)),
           coreMaterial,
         );
         marker.add(core);
 
         const haloMaterial = registerMaterial(
-          new THREE.MeshBasicMaterial({
+          new MeshBasicMaterial({
             color: 0x0b0b0b,
             transparent: true,
             opacity: 0.38,
-            side: THREE.DoubleSide,
+            side: DoubleSide,
             depthWrite: false,
           }),
         );
-        const halo = new THREE.Mesh(
-          registerGeometry(new THREE.RingGeometry(0.074, 0.102, 28)),
+        const halo = new Mesh(
+          registerGeometry(new RingGeometry(0.074, 0.102, 28)),
           haloMaterial,
         );
         halo.position.z = 0.012;
@@ -527,11 +554,11 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
         world.add(marker);
       });
 
-      scene.add(new THREE.HemisphereLight(0xffffff, 0x282a27, 1.35));
-      const keyLight = new THREE.DirectionalLight(0xffffff, 2.7);
+      scene.add(new HemisphereLight(0xffffff, 0x282a27, 1.35));
+      const keyLight = new DirectionalLight(0xffffff, 2.7);
       keyLight.position.set(-2.5, 3.5, 5.5);
       scene.add(keyLight);
-      const rimLight = new THREE.PointLight(0xd7d6d0, 12, 14, 2.2);
+      const rimLight = new PointLight(0xd7d6d0, 12, 14, 2.2);
       rimLight.position.set(3.5, -1.5, 2.2);
       scene.add(rimLight);
 
@@ -614,12 +641,12 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
         transitionStartedAtRef.current = 0;
         idleResumeAtRef.current = performance.now() + 2400;
 
-        const yaw = new THREE.Quaternion().setFromAxisAngle(
-          new THREE.Vector3(0, 1, 0),
+        const yaw = new Quaternion().setFromAxisAngle(
+          new Vector3(0, 1, 0),
           deltaX * 0.006,
         );
-        const pitch = new THREE.Quaternion().setFromAxisAngle(
-          new THREE.Vector3(1, 0, 0),
+        const pitch = new Quaternion().setFromAxisAngle(
+          new Vector3(1, 0, 0),
           deltaY * 0.004,
         );
         world.quaternion.premultiply(yaw).premultiply(pitch).normalize();
@@ -659,9 +686,9 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
         canvas.removeEventListener("webglcontextrestored", handleContextRestored);
       };
 
-      const tempPoint = new THREE.Vector3();
-      const tempQuaternion = new THREE.Quaternion();
-      const yAxis = new THREE.Vector3(0, 1, 0);
+      const tempPoint = new Vector3();
+      const tempQuaternion = new Quaternion();
+      const yAxis = new Vector3(0, 1, 0);
       const markerLayouts = cities.map((city, index) => ({
         baseX: 0,
         baseY: 0,
@@ -760,7 +787,7 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
           markerHalos[index].opacity = isActive ? 0.72 : 0.32;
           const targetScale = isActive ? 1.48 : 1;
           markerGroups[index].scale.setScalar(
-            THREE.MathUtils.lerp(
+            MathUtils.lerp(
               markerGroups[index].scale.x,
               targetScale,
               Math.min(1, delta * 9),
@@ -820,12 +847,12 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
               layout.resolvedY = layout.baseY + (fromBaseY / fromBaseLength) * maxDistance;
             }
 
-            layout.resolvedX = THREE.MathUtils.clamp(
+            layout.resolvedX = MathUtils.clamp(
               layout.resolvedX,
               layout.width / 2 + 8,
               width - layout.width / 2 - 8,
             );
-            layout.resolvedY = THREE.MathUtils.clamp(
+            layout.resolvedY = MathUtils.clamp(
               layout.resolvedY,
               layout.height / 2 + 8,
               height - layout.height / 2 - 8,
@@ -833,10 +860,10 @@ function InternationalGlobe({ activeId, onSelect }: GlobeProps) {
 
             const smoothing = reducedMotion.matches ? 1 : Math.min(1, delta * 11);
             layout.x = Number.isFinite(layout.x)
-              ? THREE.MathUtils.lerp(layout.x, layout.resolvedX, smoothing)
+              ? MathUtils.lerp(layout.x, layout.resolvedX, smoothing)
               : layout.resolvedX;
             layout.y = Number.isFinite(layout.y)
-              ? THREE.MathUtils.lerp(layout.y, layout.resolvedY, smoothing)
+              ? MathUtils.lerp(layout.y, layout.resolvedY, smoothing)
               : layout.resolvedY;
 
             markerButton.style.setProperty("--marker-x", `${layout.x}px`);
