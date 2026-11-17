@@ -135,9 +135,30 @@ export function HeroExperience({ image }: HeroExperienceProps) {
     document.body.classList.add("menu-is-open");
     const focusTimer = window.setTimeout(() => closeButtonRef.current?.focus(), 80);
 
+    // aria-modal tells assistive tech to ignore the page behind the dialog,
+    // but keyboard/pointer users can still reach it. Make every sibling of
+    // the menu inert for the duration, so the modal really is the only
+    // interactive island (the menu element is a sibling, so it stays live).
+    const menu = menuRef.current;
+    const siblings = menu
+      ? Array.from(menu.parentElement?.children ?? []).filter(
+          (element) => element !== menu,
+        )
+      : [];
+    const inertBefore = new Map<HTMLElement, boolean>();
+    siblings.forEach((element) => {
+      if (element instanceof HTMLElement) {
+        inertBefore.set(element, element.inert);
+        element.inert = true;
+      }
+    });
+
     return () => {
       window.clearTimeout(focusTimer);
       document.body.classList.remove("menu-is-open");
+      inertBefore.forEach((wasInert, element) => {
+        element.inert = wasInert;
+      });
       previousFocusRef.current?.focus();
     };
   }, [menuOpen]);
