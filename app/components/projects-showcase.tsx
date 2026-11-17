@@ -1,73 +1,15 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { projects, type ProjectKey } from "@/content/projects";
+
+export type ProjectMediaMap = Partial<Record<ProjectKey, ProjectMediaSource>>;
 
 type ProjectMediaSource = {
   desktop: string;
   mobile?: string;
   alt: string;
 };
-
-type ProjectKey = "ai" | "fantasy" | "generations" | "composers" | "ramonas";
-
-export type ProjectMediaMap = Partial<Record<ProjectKey, ProjectMediaSource>>;
-
-type Project = {
-  key: ProjectKey;
-  title: string;
-  field: string;
-  role: string;
-  summary: string;
-  mediaLabel: string;
-};
-
-const projects: Project[] = [
-  {
-    key: "ai",
-    title: "AI-симулятор жизненных стратегий",
-    field: "Образовательные технологии",
-    role: "Автор и инициатор",
-    summary:
-      "Цифровой инструмент для самоопределения и выбора образовательной и профессиональной траектории.",
-    mediaLabel: "Работа над проектом",
-  },
-  {
-    key: "fantasy",
-    title: "«Эра Фантастики»",
-    field: "Наука, технологии и культура",
-    role: "Инициатор и организатор",
-    summary:
-      "Культурно-образовательный проект, развивающий интерес подростков к будущему, инновациям, научному мышлению и современным профессиям.",
-    mediaLabel: "Образовательная программа проекта",
-  },
-  {
-    key: "generations",
-    title: "«Единство поколений»",
-    field: "Межпоколенческий проект",
-    role: "Инициатор и организатор",
-    summary:
-      "Проект о сохранении исторической памяти, связи поколений и гражданской ответственности молодёжи.",
-    mediaLabel: "Участники проекта",
-  },
-  {
-    key: "composers",
-    title: "«Композиторы детям»",
-    field: "Культура и образование",
-    role: "Соавтор и организатор",
-    summary:
-      "Концертные и образовательные программы, знакомящие детей с классическим музыкальным наследием.",
-    mediaLabel: "Концертная программа",
-  },
-  {
-    key: "ramonas",
-    title: "Ramona’s Ex",
-    field: "Социально-экологический проект",
-    role: "Автор проекта",
-    summary:
-      "Объединяет upcycling, ESG и развитие творческих и предпринимательских навыков у подростков.",
-    mediaLabel: "Предметы и участники проекта",
-  },
-];
 
 export function ProjectsShowcase({ images = {} }: { images?: ProjectMediaMap }) {
   const [activeProject, setActiveProject] = useState<number | null>(null);
