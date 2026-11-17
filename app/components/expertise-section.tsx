@@ -1,23 +1,9 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
+import { useMediaQuery } from "@/app/lib/media-query";
 
 const mobileExpertiseQuery = "(max-width: 48rem)";
-
-function subscribeToMobileExpertise(callback: () => void) {
-  const mediaQuery = window.matchMedia(mobileExpertiseQuery);
-  mediaQuery.addEventListener("change", callback);
-
-  return () => mediaQuery.removeEventListener("change", callback);
-}
-
-function getMobileExpertiseSnapshot() {
-  return window.matchMedia(mobileExpertiseQuery).matches;
-}
-
-function getMobileExpertiseServerSnapshot() {
-  return false;
-}
 
 const expertiseItems = [
   {
@@ -45,11 +31,7 @@ const expertiseItems = [
 export function ExpertiseSection() {
   const [activeIndex, setActiveIndex] = useState<number | null>(0);
   const listRef = useRef<HTMLOListElement>(null);
-  const isMobile = useSyncExternalStore(
-    subscribeToMobileExpertise,
-    getMobileExpertiseSnapshot,
-    getMobileExpertiseServerSnapshot,
-  );
+  const isMobile = useMediaQuery(mobileExpertiseQuery);
 
   const handleMobileScroll = () => {
     const list = listRef.current;
