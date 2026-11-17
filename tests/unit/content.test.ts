@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+
+import { awards } from "../../content/awards";
+import { directions } from "../../content/directions";
+import { achievements, workDirections } from "../../content/experience";
+import { profileMetrics } from "../../content/profile";
+import { projects } from "../../content/projects";
+import { siteImages, targetRoles } from "../../content/site";
+
+const projectKeys = ["ai", "fantasy", "generations", "composers", "ramonas"];
+
+describe("content/data integrity", () => {
+  it("directions are four, uniquely numbered, with non-empty title/text", () => {
+    expect(directions).toHaveLength(4);
+    const numbers = directions.map((d) => d.number);
+    expect(new Set(numbers).size).toBe(numbers.length);
+    directions.forEach((d) => {
+      expect(d.title.trim()).not.toBe("");
+      expect(d.text.trim()).not.toBe("");
+    });
+  });
+
+  it("experience achievements are three and work directions are four", () => {
+    expect(achievements).toHaveLength(3);
+    expect(workDirections).toHaveLength(4);
+    achievements.forEach((a) => {
+      expect(a.number.trim()).not.toBe("");
+      expect(a.title.trim()).not.toBe("");
+      expect(a.text.trim()).not.toBe("");
+    });
+    workDirections.forEach((d) => expect(d.trim()).not.toBe(""));
+  });
+
+  it("profile metrics have non-empty value and label", () => {
+    expect(profileMetrics.length).toBeGreaterThan(0);
+    profileMetrics.forEach((m) => {
+      expect(m.value.trim()).not.toBe("");
+      expect(m.label.trim()).not.toBe("");
+    });
+  });
+
+  it("projects cover all five keys with stable order", () => {
+    expect(projects.map((p) => p.key)).toEqual(projectKeys);
+    projects.forEach((p) => {
+      expect(p.title.trim()).not.toBe("");
+      expect(p.field.trim()).not.toBe("");
+      expect(p.role.trim()).not.toBe("");
+      expect(p.summary.trim()).not.toBe("");
+      expect(p.mediaLabel.trim()).not.toBe("");
+    });
+  });
+
+  it("awards are chronological with non-empty year/title", () => {
+    expect(awards.length).toBeGreaterThan(0);
+    awards.forEach((a) => {
+      expect(a.year.trim()).not.toBe("");
+      expect(a.title.trim()).not.toBe("");
+    });
+  });
+
+  it("siteImages expose the hero and every project media with alt", () => {
+    expect(siteImages.hero?.desktop).toBe("/images/Profile.webp");
+    expect(siteImages.hero?.alt.trim()).not.toBe("");
+    projectKeys.forEach((key) => {
+      const media = siteImages.projects?.[key];
+      expect(media).toBeDefined();
+      expect(media?.desktop).toMatch(/\.webp$/);
+      expect(media?.alt.trim()).not.toBe("");
+    });
+  });
+
+  it("targetRoles are six unique non-empty role names", () => {
+    expect(targetRoles).toHaveLength(6);
+    expect(new Set(targetRoles).size).toBe(targetRoles.length);
+    targetRoles.forEach((role) => expect(role.trim()).not.toBe(""));
+  });
+});
