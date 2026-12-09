@@ -1,15 +1,8 @@
 "use client";
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { projects, type ProjectKey } from "@/content/projects";
-
-export type ProjectMediaMap = Partial<Record<ProjectKey, ProjectMediaSource>>;
-
-type ProjectMediaSource = {
-  desktop: string;
-  mobile?: string;
-  alt: string;
-};
+import { projects } from "@/content/projects";
+import type { ProjectMediaMap } from "@/content/site";
 
 export function ProjectsShowcase({ images = {} }: { images?: ProjectMediaMap }) {
   const [activeProject, setActiveProject] = useState<number | null>(null);

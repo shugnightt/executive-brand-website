@@ -7,7 +7,7 @@ import { InternationalSection } from "./components/international-section";
 import { ProfileStory } from "./components/profile-story";
 import { RecognitionSection } from "./components/recognition-section";
 import { ProjectsShowcase } from "./components/projects-showcase";
-import { siteImages, targetRoles } from "@/content/site";
+import { contactLinks, siteImages, targetRoles } from "@/content/site";
 
 export default function Home() {
   return (
@@ -43,25 +43,25 @@ export default function Home() {
             <span>Москва</span>
           </div>
           <div className="contact-list">
-            <a href="mailto:belkova0a@yandex.ru">
+            <a href={contactLinks.email.href}>
               <span>Email</span>
-              <strong>belkova0a@yandex.ru</strong>
+              <strong>{contactLinks.email.text}</strong>
               <i
                 className="contact-action-icon contact-action-icon-external"
                 aria-hidden="true"
               />
             </a>
-            <a href="tel:+79162610658">
+            <a href={contactLinks.phone.href}>
               <span>Телефон</span>
-              <strong>+7 916 261-06-58</strong>
+              <strong>{contactLinks.phone.text}</strong>
               <i
                 className="contact-action-icon contact-action-icon-external"
                 aria-hidden="true"
               />
             </a>
-            <a href="https://t.me/OAbelkova">
+            <a href={contactLinks.telegram.href}>
               <span>TELEGRAM</span>
-              <strong>@OAbelkova</strong>
+              <strong>{contactLinks.telegram.text}</strong>
               <i
                 className="contact-action-icon contact-action-icon-external"
                 aria-hidden="true"

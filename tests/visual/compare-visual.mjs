@@ -1,80 +1,75 @@
-import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import pngjs from 'pngjs';
-import pixelmatch from 'pixelmatch';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import pngjs from "pngjs";
+import pixelmatch from "pixelmatch";
+import { renderModes, shotNames, viewports } from "./scenarios.mjs";
 
-// Pixel comparison of current captures against the frozen baseline.
-// Usage: node tests/visual/compare-visual.mjs [mode]
-//   mode: webgl | fallback (default: webgl)
-// result: tests/visual/report/<mode>.json + diff PNGs in tests/visual/report/<mode>/<viewport>/
-
-const MODE = process.argv[2] || 'webgl';
-const ROOT = process.cwd();
-const BASELINE_DIR = resolve(ROOT, 'tests', 'visual', 'baseline', MODE);
-const CURRENT_DIR = resolve(ROOT, 'tests', 'visual', 'current', MODE);
-const REPORT_DIR = resolve(ROOT, 'tests', 'visual', 'report', MODE);
-const PNGS = pngjs.PNG;
-const THRESHOLD = 0.1; // percent of differing pixels accepted (deterministic anti-aliasing noise)
-
-if (!existsSync(BASELINE_DIR)) {
-  console.error(`Baseline dir not found: ${BASELINE_DIR}`);
-  process.exit(2);
-}
-if (!existsSync(CURRENT_DIR)) {
-  console.error(`Current captures not found: ${CURRENT_DIR}. Run capture-baseline.mjs with CAPTURE_DIR=current first.`);
+const mode = process.argv[2] || "webgl";
+if (!renderModes.includes(mode)) {
+  console.error("Use node tests/visual/compare-visual.mjs [webgl|fallback].");
   process.exit(2);
 }
 
-mkdirSync(REPORT_DIR, { recursive: true });
+const baselineDir = resolve("tests", "visual", "baseline", mode);
+const currentDir = resolve("tests", "visual", "current", mode);
+const reportDir = resolve("tests", "visual", "report", mode);
+const { PNG } = pngjs;
+const thresholdPercent = 0.1;
 
-const viewports = readdirSync(BASELINE_DIR).filter((name) => existsSync(resolve(BASELINE_DIR, name, '01-start.png')));
-const rows = [];
-
-for (const viewport of viewports) {
-  const baselineVp = resolve(BASELINE_DIR, viewport);
-  const currentVp = resolve(CURRENT_DIR, viewport);
-  const shots = readdirSync(baselineVp).filter((name) => name.endsWith('.png')).sort();
-  const reportVp = resolve(REPORT_DIR, viewport);
-  mkdirSync(reportVp, { recursive: true });
-
-  let differs = 0;
-  for (const shot of shots) {
-    const aPath = resolve(baselineVp, shot);
-    const bPath = resolve(currentVp, shot);
-    if (!existsSync(bPath)) {
-      rows.push({ viewport, shot, status: 'missing-current', diffPercent: 100 });
-      differs += 1;
-      continue;
-    }
-    const imgA = PNGS.sync.read(readFileSync(aPath));
-    const imgB = PNGS.sync.read(readFileSync(bPath));
-    const width = Math.min(imgA.width, imgB.width);
-    const height = Math.min(imgA.height, imgB.height);
-    if (imgA.width !== imgB.width || imgA.height !== imgB.height) {
-      rows.push({ viewport, shot, status: 'size-mismatch', a: [imgA.width, imgA.height], b: [imgB.width, imgB.height] });
-      differs += 1;
-      continue;
-    }
-    const diff = new PNGS({ width, height });
-    const mismatched = pixelmatch(imgA.data, imgB.data, diff.data, width, height, { threshold: 0.1 });
-    const diffPercent = (mismatched / (width * height)) * 100;
-    writeFileSync(resolve(reportVp, shot), PNGS.sync.write(diff));
-    rows.push({ viewport, shot, status: diffPercent > THRESHOLD ? 'diff' : 'match', diffPercent: Number(diffPercent.toFixed(4)) });
-    if (diffPercent > THRESHOLD) differs += 1;
+for (const directory of [baselineDir, currentDir]) {
+  if (!existsSync(resolve(directory, "summary.json"))) {
+    console.error(`Completed capture not found: ${directory}`);
+    process.exit(2);
   }
 }
 
-const summary = {
-  mode: MODE,
-  thresholdPercent: THRESHOLD,
-  comparedAt: new Date().toISOString(),
-  left: 'baseline',
-  right: 'current',
-  viewports,
-  differingShots: rows.filter((r) => r.status === 'diff').length,
-  rows,
-};
+const rows = [];
+for (const { name: viewport } of viewports) {
+  const reportViewport = resolve(reportDir, viewport);
+  mkdirSync(reportViewport, { recursive: true });
 
-writeFileSync(resolve(REPORT_DIR, 'summary.json'), JSON.stringify(summary, null, 2), 'utf8');
-console.log(JSON.stringify({ differingShots: summary.differingShots, viewports: summary.viewports, rows }, null, 2));
-process.exit(summary.differingShots === 0 ? 0 : 1);
+  for (const name of shotNames) {
+    const shot = `${name}.png`;
+    const baselinePath = resolve(baselineDir, viewport, shot);
+    const currentPath = resolve(currentDir, viewport, shot);
+    const reportPath = resolve(reportViewport, shot);
+    rmSync(reportPath, { force: true });
+
+    if (!existsSync(baselinePath) || !existsSync(currentPath)) {
+      const status = existsSync(baselinePath) ? "missing-current" : "missing-baseline";
+      rows.push({ viewport, shot, status });
+      continue;
+    }
+
+    const baseline = PNG.sync.read(readFileSync(baselinePath));
+    const current = PNG.sync.read(readFileSync(currentPath));
+    const { width, height } = baseline;
+    if (width !== current.width || height !== current.height) {
+      rows.push({
+        viewport,
+        shot,
+        status: "size-mismatch",
+        baselineSize: [width, height],
+        currentSize: [current.width, current.height],
+      });
+      continue;
+    }
+
+    const diff = new PNG({ width, height });
+    const mismatchedPixels = pixelmatch(baseline.data, current.data, diff.data, width, height, { threshold: 0.1 });
+    const diffPercent = (mismatchedPixels / (width * height)) * 100;
+    writeFileSync(reportPath, PNG.sync.write(diff));
+    rows.push({
+      viewport,
+      shot,
+      status: diffPercent > thresholdPercent ? "diff" : "match",
+      diffPercent: Number(diffPercent.toFixed(4)),
+    });
+  }
+}
+
+const differingShots = rows.filter(({ status }) => status !== "match").length;
+const summary = { mode, thresholdPercent, comparedAt: new Date().toISOString(), differingShots, rows };
+writeFileSync(resolve(reportDir, "summary.json"), JSON.stringify(summary, null, 2), "utf8");
+console.log(`${mode}: ${differingShots} of ${rows.length} screenshots differ or could not be compared. See ${reportDir}`);
+process.exitCode = differingShots === 0 ? 0 : 1;

@@ -1,30 +1,34 @@
-# BASELINE
+# Визуальные эталоны
 
-Эталонные скриншоты и метрики страницы, снятые с действующего кода до начала технических
-улучшений. Любое изменение визуального результата после этого момента трактуется как
-регрессия и должно быть обосновано.
+`tests/visual/baseline/` хранит 64 исторических эталона. При согласованном редизайне сравнивайте целевые и соседние состояния. Для технических изменений совпадение проверяйте в одной среде с той же версией браузера. Различия растеризации между версиями браузера, ОС и графическими режимами возможны.
 
-## Как снималось
+## Захват и сравнение
 
-- Стенд: `npm run build && npx serve out` (собранный статичный вывод)
-- URL: `http://localhost:4173/`
-- Инструмент: Playwright 1.49.1, `@playwright/test`
-- Режимы:
-  - `webgl` — системный Chrome (headless), WebGL доступен, `data-render-state = ready`
-  - `fallback` — headless с `--disable-gpu`, WebGL недоступен, `data-render-state = fallback`
-- Все страницы открыты с `prefers-reduced-motion: reduce` для детерминизма анимаций.
+Соберите сайт (`npm run build`) и оставьте запущенным `npm start` в отдельном терминале. Захват использует статическую сборку на `http://127.0.0.1:4173/`. Для другого стенда передайте `BASE_URL`. Скрипт открывает страницу с `prefers-reduced-motion: reduce` и проверяет состояние обеих сцен.
 
-Запуск (из корня репозитория):
+- `webgl` запускает системный Chrome и ждёт `data-render-state="ready"`.
+- `fallback` отключает WebGL и WebGL2 и ждёт `data-render-state="fallback"`. По умолчанию запускается Chromium, установленный `npx playwright install chromium`. Для системного Chrome передайте `CHROME_CHANNEL=chrome`. Для бинарника headless shell можно задать `HS`.
 
 ```bash
-# webgl (системный Chrome)
 node tests/visual/capture-baseline.mjs
-
-# fallback (нужен путь к headless-shell без GPU, иначе Playwright сам откроет браузер)
-set HS=C:\\path\\to\\headless_shell.exe
-set MODE=fallback
-node tests/visual/capture-baseline.mjs
+node tests/visual/compare-visual.mjs webgl
+MODE=fallback CHROME_CHANNEL=chrome node tests/visual/capture-baseline.mjs
+node tests/visual/compare-visual.mjs fallback
 ```
+
+```powershell
+node tests/visual/capture-baseline.mjs
+node tests/visual/compare-visual.mjs webgl
+$env:MODE = 'fallback'
+$env:CHROME_CHANNEL = 'chrome'
+node tests/visual/capture-baseline.mjs
+node tests/visual/compare-visual.mjs fallback
+Remove-Item Env:MODE, Env:CHROME_CHANNEL
+```
+
+Захват по умолчанию пишет в `tests/visual/current/`. Сравнение сохраняет отчёт и диффы в `tests/visual/report/` и завершается с ошибкой при отсутствующем кадре, несовпадении размеров или доле отличий выше 0,1%. Для обновления эталона после проверки используйте `CAPTURE_DIR=baseline` с нужным `MODE` и проверьте изменения через Git.
+
+`node tests/visual/css-coverage.mjs` отдельно собирает локальный отчёт о совпадениях селекторов в проверенных состояниях. Селектор, который не встретился при таком прогоне, может использоваться в другом размере окна, режиме ввода или состоянии интерфейса.
 
 ## Состояния (8 штук)
 
@@ -37,7 +41,7 @@ node tests/visual/capture-baseline.mjs
 | 05-recognition | Секция recognition |
 | 06-globe | Секция international, глобус |
 | 07-menu-open | Открытое меню |
-| 08-city-tokyo | Глобус с выбранным городом Tokyo |
+| 08-city-tokyo | Глобус с выбранным Токио в `webgl`. В `fallback` для совместимости с историей город не выбран. |
 
 ## Разрешения (4)
 
@@ -50,7 +54,7 @@ node tests/visual/capture-baseline.mjs
 
 Итого 32 скриншота на режим, 64 всего.
 
-## Метрики (webgl, 1440×900, до изменений)
+## Исторические метрики первого захвата (WebGL, 1440×900)
 
 Сняты при повторной загрузке страницы после прогрева (в файле `tests/visual/baseline/webgl/summary.json` полные данные).
 
@@ -76,14 +80,6 @@ node tests/visual/capture-baseline.mjs
 - 2 canvas (цилиндр и глобус) стартуют сразу после загрузки.
 - CSS — один монолитный файл ~100 КБ (transfer).
 
-## Сравнение после изменений
+## Дополнительная проверка взаимодействий
 
-После каждого этапа (или серии этапов) снимать заново оба режима и сравнивать попиксельно
-(например, `pixelmatch`). Допустимым считается отличие только в зонах, где изменение
-запланировано и подтверждено скриншотом. Всё остальное — регрессия.
-
-## Известное ограничение
-
-- В режиме `fallback` маркеры городов (кнопки на глобусе) не отрисовываются — это
-  штатное поведение сайта без WebGL, поэтому состояние 08 в fallback снято в исходном
-  виде (без выбранного города).
+В режиме `fallback` карточку Токио можно открыть из списка городов. Это отдельно проверяется Playwright. Для правок прокрутки, фокуса и движений проверьте обычный режим анимаций. В нём на широком экране включается горизонтальная последовательность секций.

@@ -4,10 +4,10 @@ import { awards } from "../../content/awards";
 import { directions } from "../../content/directions";
 import { achievements, workDirections } from "../../content/experience";
 import { profileMetrics } from "../../content/profile";
-import { projects } from "../../content/projects";
+import { projects, type ProjectKey } from "../../content/projects";
 import { siteImages, targetRoles } from "../../content/site";
 
-const projectKeys = ["ai", "fantasy", "generations", "composers", "ramonas"];
+const projectKeys: readonly ProjectKey[] = ["ai", "fantasy", "generations", "composers", "ramonas"];
 
 describe("content/data integrity", () => {
   it("directions are four, uniquely numbered, with non-empty title/text", () => {

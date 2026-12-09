@@ -1,4 +1,6 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
+
+const previewUrl = "http://127.0.0.1:4173/";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -6,25 +8,23 @@ export default defineConfig({
   fullyParallel: false,
   retries: 0,
   workers: 1,
-  reporter: [["list"]],
+  reporter: [["list"], ["html", { open: "never" }]],
   use: {
-    baseURL: process.env.BASE_URL || "http://localhost:4173/",
-    trace: "on-first-retry",
+    baseURL: process.env.BASE_URL || previewUrl,
+    channel: process.env.CHROME_CHANNEL,
+    trace: "retain-on-failure",
     headless: true,
+    contextOptions: { reducedMotion: "reduce" },
     viewport: { width: 1440, height: 900 },
   },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: { browserName: "chromium", launchOptions: { args: ["--enable-unsafe-swiftshader"] } },
+    },
+    {
+      name: "chromium-fallback",
+      use: { browserName: "chromium", launchOptions: { args: ["--disable-webgl", "--disable-webgl2"] } },
     },
   ],
-  webServer: process.env.BASE_URL
-    ? undefined
-    : {
-        command: "python3 -m http.server 4173 --directory out",
-        url: "http://localhost:4173/",
-        reuseExistingServer: true,
-        timeout: 30000,
-      },
 });

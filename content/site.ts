@@ -1,22 +1,15 @@
+import type { ProjectKey } from "./projects";
+
 export type MediaSource = {
   desktop: string;
   mobile?: string;
   alt: string;
 };
 
-export type ProjectMediaMap = Partial<
-  Record<
-    "ai" | "fantasy" | "generations" | "composers" | "ramonas",
-    MediaSource
-  >
->;
+export type ProjectMediaMap = Partial<Record<ProjectKey, MediaSource>>;
 
-// All photography is connected here. WebP renditions are generated from
-// assets/originals/ by scripts/optimize-images.mjs; originals stay out of
-// the public bundle.
 export const siteImages: {
   hero?: MediaSource;
-  profile?: MediaSource;
   projects?: ProjectMediaMap;
 } = {
   hero: {
@@ -52,6 +45,12 @@ export const siteImages: {
     },
   },
 };
+
+export const contactLinks = {
+  email: { href: "mailto:belkova0a@yandex.ru", text: "belkova0a@yandex.ru" },
+  phone: { href: "tel:+79162610658", text: "+7 916 261-06-58" },
+  telegram: { href: "https://t.me/OAbelkova", text: "@OAbelkova" },
+} as const;
 
 export const targetRoles: readonly string[] = [
   "Директор по развитию",

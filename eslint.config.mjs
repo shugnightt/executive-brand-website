@@ -11,6 +11,11 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "next-env.d.ts",
+    ".doaid/**",
+    "playwright-report/**",
+    "test-results/**",
+    "tests/visual/current/**",
+    "tests/visual/report/**",
   ]),
 ]);
 

@@ -7,15 +7,10 @@ import {
   useRef,
   useState,
 } from "react";
-
-export type HeroMediaSource = {
-  desktop: string;
-  mobile?: string;
-  alt: string;
-};
+import { contactLinks, type MediaSource } from "@/content/site";
 
 type HeroExperienceProps = {
-  image?: HeroMediaSource;
+  image?: MediaSource;
 };
 
 const menuItems = [
@@ -28,7 +23,7 @@ const menuItems = [
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const easeOut = (value: number) => 1 - Math.pow(1 - clamp(value), 3);
 
-function Portrait({ image, className = "" }: { image?: HeroMediaSource; className?: string }) {
+function Portrait({ image, className = "" }: { image?: MediaSource; className?: string }) {
   return (
     <div className={`hero-picture ${image ? "has-image" : "is-placeholder"} ${className}`}>
       {image ? (
@@ -258,11 +253,11 @@ export function HeroExperience({ image }: HeroExperienceProps) {
         </nav>
 
         <div className="menu-contacts">
-          <a href="mailto:belkova0a@yandex.ru" tabIndex={menuOpen ? 0 : -1}>
-            belkova0a@yandex.ru
+          <a href={contactLinks.email.href} tabIndex={menuOpen ? 0 : -1}>
+            {contactLinks.email.text}
           </a>
-          <a href="tel:+79162610658" tabIndex={menuOpen ? 0 : -1}>
-            +7 916 261-06-58
+          <a href={contactLinks.phone.href} tabIndex={menuOpen ? 0 : -1}>
+            {contactLinks.phone.text}
           </a>
         </div>
 
@@ -273,7 +268,7 @@ export function HeroExperience({ image }: HeroExperienceProps) {
           <a href="https://vk.ru/podrostokcenter" tabIndex={menuOpen ? 0 : -1}>
             VK · Центр «Подросток»
           </a>
-          <a href="https://t.me/OAbelkova" tabIndex={menuOpen ? 0 : -1}>
+          <a href={contactLinks.telegram.href} tabIndex={menuOpen ? 0 : -1}>
             TELEGRAM
           </a>
         </div>

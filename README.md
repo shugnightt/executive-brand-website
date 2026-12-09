@@ -1,48 +1,44 @@
-# Olga Belkova — Executive Brand Website
+# Ольга Белкова · Executive Brand Website
 
-Персональный сайт Ольги Белковой на Next.js (static export), React и TypeScript.
+Одностраничный сайт личного бренда на Next.js App Router, React, TypeScript и Three.js. Публичный адрес указан в метаданных сайта. [olgabelkova.ru](https://olgabelkova.ru/)
 
 ## Локальная разработка
 
-Требуется Node.js 22.13 или новее.
+Нужны Node.js 22.13 или новее и npm.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Сайт будет доступен по адресу `http://localhost:3000`.
+Режим разработки доступен на [localhost:3000](http://localhost:3000/). Для проверки готового экспорта используйте `npm run build`, затем `npm start`. Предпросмотр открывается на [127.0.0.1:4173](http://127.0.0.1:4173/).
 
-## Проверка
+## Проверки
 
 ```bash
-npm run lint      # ESLint (0 errors)
-npm test          # Vitest — целостность content/*
-npm run test:e2e  # Playwright smoke-тесты против статической сборки
-npm run build     # next build -> статический экспорт в out/
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
-После production-build готовая статическая версия находится в директории `out/`.
-Её содержимое можно разместить в корне обычного веб-хостинга; запуск Node.js или
-`next start` в production не требуется.
+ESLint проверяет код, Vitest проверяет данные секций, Playwright открывает статическую сборку в Chromium с WebGL и принудительно без WebGL. Playwright сам запускает предпросмотр. Сравнение скриншотов описано в [docs/BASELINE.md](docs/BASELINE.md).
 
-## Структура
+## Структура проекта
 
-- `content/` — типизированные данные сайта (направления, проекты, достижения,
-  награды, метрики профиля, карта изображений `siteImages`, целевые роли).
-- `app/components/` — компоненты секций и WebGL-сцен (цилиндр, глобус).
-- `app/lib/` — переиспользуемые хуки (`useMediaQuery`).
-- `public/images/` — WebP-версии фотографий; исходники — в `assets/originals/`.
-- `assets/source/` — исходные материалы (резюме, тексты); не публикуются.
-- `tests/unit/` — Vitest-тесты `content/*`.
-- `tests/e2e/` — Playwright smoke-тесты.
-- `tests/visual/` — скриншот-регрессия 4 разрешений × 8 состояний
-  (`capture-baseline.mjs`, `compare-visual.mjs`), метрики в `docs/BASELINE.md`.
+| Каталог | Назначение |
+| --- | --- |
+| `app/` | Маршрут `/`, метаданные, глобальные стили, секции и интерактивные сцены. См. [app/AGENTS.md](app/AGENTS.md). |
+| `content/` | Структурированные данные секций. Утверждённый текст также хранится в компонентах. См. [content/AGENTS.md](content/AGENTS.md). |
+| `assets/` | Редакционный пакет, CV, исходники фотографий и карты. См. [assets/AGENTS.md](assets/AGENTS.md). |
+| `public/` | Файлы, которые выдаются из корня сайта. Сюда входят WebP, текстура глобуса, favicon, robots.txt и sitemap.xml. |
+| `scripts/` | Локальный предпросмотр и генерация фотографий и текстуры. Замена медиа описана в [docs/PHOTO_GUIDE.md](docs/PHOTO_GUIDE.md). |
+| `tests/` | Vitest, Playwright, визуальные сценарии и эталоны. См. [tests/AGENTS.md](tests/AGENTS.md). |
+| `docs/` | Технический отчёт, визуальная методика и карта фотографий. См. [аудит проекта](docs/TECHNICAL_REPORT.md). |
 
-## CI
+Для редизайна сверяйте содержимое с текущим сайтом и его реализацией. [Редакционный пакет](assets/source/Belkova_Website_Text_Package.md) и [CV](assets/source/olga-belkova-cv.pdf) дают справочный контекст. Согласуйте новую подачу и обновляйте инструкции из [AGENTS.md](AGENTS.md) вместе с затронутым кодом.
 
-`.github/workflows/ci.yml` запускает lint, Vitest, production-build, Playwright
-smoke-тесты и загружает `out/` как artifact. Деплой не выполняется.
+## Сборка и публикация
 
-Тексты и профессиональные сведения берутся только из
-`Belkova_Website_Text_Package.md` и резюме `assets/source/olga-belkova-cv.pdf`.
+`npm run build` создаёт готовый статический сайт в `out/`. В корень статического хостинга помещают содержимое этого каталога. Исходники и инструменты остаются в репозитории. [CI](.github/workflows/ci.yml) проверяет push в `main` и `ai` и pull request, сохраняет `out/` и отчёт Playwright как артефакты. Публикация выполняется отдельно, способ доступа к хостингу в репозитории не описан.

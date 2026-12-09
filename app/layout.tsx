@@ -26,8 +26,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/images/Profile.webp",
-        width: 3000,
-        height: 4000,
+        width: 1920,
+        height: 2560,
         alt: "Ольга Белкова",
       },
     ],

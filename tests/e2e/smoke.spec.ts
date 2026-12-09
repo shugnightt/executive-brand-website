@@ -1,17 +1,16 @@
 import { test, expect } from "@playwright/test";
 
-const BASE_URL = process.env.BASE_URL || "http://localhost:4173/";
-
 test.describe("site smoke", () => {
-  test("renders all sections and the site-title", async ({ page }) => {
-    await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
-    await expect(page.locator("h1, h2").first()).toBeVisible();
+  test("renders all sections and the page heading", async ({ page }) => {
+    await page.goto("./", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     for (const id of [
       "profile",
       "directions",
       "projects",
       "expertise",
       "recognition",
+      "experience",
       "international",
       "contacts",
     ]) {
@@ -20,32 +19,34 @@ test.describe("site smoke", () => {
   });
 
   test("menu opens and background becomes inert, then closes", async ({ page }) => {
-    await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
-    const menuButton = page.locator(".menu-button");
-    await expect(menuButton).toBeVisible();
+    await page.goto("./", { waitUntil: "domcontentloaded" });
+    const menuButton = page.getByRole("button", { name: "Открыть меню" });
+    const menu = page.locator("#site-menu");
+    const background = menu.locator("xpath=../*[not(@id='site-menu')]");
+    const backgroundInert = () => background.evaluateAll((elements) =>
+      elements.filter((element): element is HTMLElement => element instanceof HTMLElement)
+        .map((element) => element.inert),
+    );
+    const before = await backgroundInert();
+    expect(before.length).toBeGreaterThan(0);
+
     await menuButton.click();
-    await expect(page.locator("#site-menu")).toHaveClass(/is-open/);
+    await expect(menu).toHaveAttribute("aria-hidden", "false");
+    await expect.poll(backgroundInert).toEqual(before.map(() => true));
+    await expect(menu.getByRole("button", { name: "Закрыть" })).toBeFocused();
 
-    // Every sibling of the menu is inert while open.
-    const closedSiblings = await page.evaluate(() => {
-      const menu = document.getElementById("site-menu");
-      if (!menu?.parentElement) return 0;
-      return Array.from(menu.parentElement.children).some(
-        (el) => el !== menu && (el as HTMLElement).inert,
-      ) ? 1 : 0;
-    });
-    expect(closedSiblings).toBe(1);
-
-    // Escape is handled by the menu's onKeyDown, so the close button (inside
-    // the menu) must hold focus.
-    await page.locator(".menu-topline button").focus();
     await page.keyboard.press("Escape");
-    await expect(page.locator("#site-menu")).not.toHaveClass(/is-open/);
+    await expect(menu).toHaveAttribute("aria-hidden", "true");
+    await expect.poll(backgroundInert).toEqual(before);
+    await expect(menuButton).toBeFocused();
   });
 
-  test("international globe settles on a render state", async ({ page }) => {
-    await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
-    await page.locator("#international").scrollIntoViewIfNeeded();
+  test("both scenes render as expected and the city chooser opens Tokyo", async ({ page }, testInfo) => {
+    await page.goto("./", { waitUntil: "domcontentloaded" });
+    const international = page.locator("#international");
+    await international.scrollIntoViewIfNeeded();
+
+    const expectedState = testInfo.project.name === "chromium-fallback" ? "fallback" : "ready";
     await expect
       .poll(
         async () =>
@@ -54,6 +55,10 @@ test.describe("site smoke", () => {
           ),
         { timeout: 10000 },
       )
-      .toEqual(["ready", "ready"]);
+      .toEqual([expectedState, expectedState]);
+
+    await international.getByRole("group", { name: "Выбор города" })
+      .getByRole("button", { name: /Токио/ }).click();
+    await expect(international.getByRole("heading", { name: "Токио" })).toBeVisible();
   });
 });
