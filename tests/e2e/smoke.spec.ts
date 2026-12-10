@@ -1,29 +1,39 @@
 import { test, expect } from "@playwright/test";
 import { forwardStagingRequest } from "./staging-network";
 
-let blockedStagingRequests = 0;
+let stagingGuard: { blocked: number; ending: boolean } | undefined;
 
 test.beforeEach(async ({ context }) => {
-  blockedStagingRequests = 0;
+  stagingGuard = undefined;
   const origin = process.env.STAGING_VERIFY_ORIGIN;
   if (!origin) return;
   if (!["https://staging.olgabelkova.ru", "http://staging.olgabelkova.ru"].includes(origin)) {
     throw new Error("Invalid staging browser origin");
   }
+  const guard = { blocked: 0, ending: false };
+  stagingGuard = guard;
+  context.on("close", () => { guard.ending = true; });
   await context.route("**/*", async (route) => {
-    if (!await forwardStagingRequest(route, origin)) {
-      blockedStagingRequests += 1;
-    }
+    await forwardStagingRequest(route, origin, {
+      isEnding: () => guard.ending,
+      onBlocked: () => { guard.blocked += 1; },
+    });
   });
   await context.routeWebSocket("**/*", async (socket) => {
-    blockedStagingRequests += 1;
+    guard.blocked += 1;
     await socket.close();
   });
 });
 
-test.afterEach(() => {
-  if (process.env.STAGING_VERIFY_ORIGIN) {
-    expect(blockedStagingRequests, "staging verification cannot follow redirects or contact other origins").toBe(0);
+test.afterEach(async ({ context }) => {
+  if (stagingGuard) {
+    stagingGuard.ending = true;
+    // Keep interception active until every page is closed, then wait for
+    // any delayed redirect or denied request before checking the count.
+    await Promise.all(context.pages().map((page) => page.close({ reason: "Test ended." })));
+    if (context.pages().length) throw new Error("Staging pages remained open during network teardown");
+    await context.unrouteAll({ behavior: "wait" });
+    expect(stagingGuard.blocked, "staging verification cannot follow redirects or contact other origins").toBe(0);
   }
 });
 
