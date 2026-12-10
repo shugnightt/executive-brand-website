@@ -142,7 +142,7 @@ class ReleaseTests(unittest.TestCase):
                                        lambda: events.append("branch"), lambda: events.append("smoke"),
                                        report=events.append, sleeper=lambda _: None)
         self.assertEqual(self.dispatcher.calls, ["manifest", "prepare", "activate", "finalize", "cleanup"])
-        self.assertLess(events.index("smoke"), events.index("Staging marker, page and static assets match the artifact."))
+        self.assertLess(events.index("smoke"), events.index("Staging marker and every artifact file match the release."))
         self.assertEqual(self.dispatcher.phase, "none")
 
     def test_browser_smoke_failure_rolls_back_before_finalize(self):
@@ -254,15 +254,13 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.dispatcher.calls, ["status"])
         self.assertIn("retain the candidate", reports[-1])
 
-    def test_smoke_checks_marker_html_javascript_and_stylesheet(self):
+    def test_smoke_checks_every_file_including_unreferenced_images(self):
+        (self.build / "images").mkdir()
+        (self.build / "images" / "photo.jpg").write_bytes(b"\x00\xffphoto")
+        (self.build / "unlinked.txt").write_bytes(b"not referenced by the page")
         marker, manifest = self.marked_manifest()
-        content = {
-            "/": self.html,
-            "/" + release_client.MARKER: (self.build / release_client.MARKER).read_bytes(),
-            "/_next/static/app.js": (self.build / "_next" / "static" / "app.js").read_bytes(),
-            "/_next/static/extra.js": (self.build / "_next" / "static" / "extra.js").read_bytes(),
-            "/_next/static/main.css": (self.build / "_next" / "static" / "main.css").read_bytes(),
-        }
+        content = {"/" + name: (self.build / name).read_bytes() for name in manifest["files"]}
+        content["/"] = self.html
         requested = []
 
         def fetch(url):
@@ -281,6 +279,17 @@ class ReleaseTests(unittest.TestCase):
         content["/"] = b"old version"
         with self.assertRaises(release_client.ReleaseClientError):
             release_client.smoke_site(self.build, manifest, marker, "https://example.test", "r123a2", fetch)
+
+        content["/"] = self.html
+        content["/images/photo.jpg"] = b"different image"
+        with self.assertRaises(release_client.ReleaseClientError):
+            release_client.perform_release(
+                self.dispatcher, "r123a2", manifest, lambda: None,
+                lambda: release_client.smoke_site(self.build, manifest, marker, "https://example.test", "r123a2", fetch),
+                report=lambda _: None, sleeper=lambda _: None,
+            )
+        self.assertIn("rollback", self.dispatcher.calls)
+        self.assertNotIn("finalize", self.dispatcher.calls)
 
     def test_smoke_refuses_changed_local_artifact_and_insecure_url(self):
         marker, manifest = self.marked_manifest()
@@ -411,7 +420,7 @@ class ReleaseTests(unittest.TestCase):
                                   origin_selector=lambda allow: release_client.STAGING_HTTP_ORIGIN if allow else "",
                                   noindex_check=lambda: True)
         self.assertEqual(smoke.call_args.args[3], release_client.STAGING_HTTP_ORIGIN)
-        self.assertEqual(browser.call_args.args[0], release_client.STAGING_HTTP_ORIGIN)
+        browser.assert_not_called()
         self.assertEqual(dict(dispatcher.payloads)["archive"]["verification_origin"], release_client.STAGING_HTTP_ORIGIN)
 
     def test_private_artifact_is_refused_before_network_or_ftp(self):

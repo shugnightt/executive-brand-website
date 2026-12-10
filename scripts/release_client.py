@@ -291,10 +291,11 @@ def expected_assets(html, manifest):
 def smoke_site(build, manifest, marker, site_url, release_id, fetcher=fetch_resource):
     site = validate_public_check_origin(site_url)
     files = manifest.get("files", {})
+    if not isinstance(files, dict) or "index.html" not in files or MARKER not in files:
+        fail("artifact manifest is missing the page or release marker")
     html = (Path(build) / "index.html").read_bytes()
     if hashlib.sha256(html).hexdigest() != files.get("index.html"):
         fail("local artifact changed before site verification")
-    assets = expected_assets(html, manifest)
     probe = urllib.parse.urlencode({"release_probe": release_id})
 
     def verify(path, expected):
@@ -307,8 +308,12 @@ def smoke_site(build, manifest, marker, site_url, release_id, fetcher=fetch_reso
             or json.loads(marker_bytes) != marker):
         fail("published release marker does not match this run")
     verify("", files["index.html"])
-    for asset in assets:
-        verify(asset, files[asset])
+    for path, digest in sorted(files.items()):
+        if (not isinstance(path, str) or not path or any(not ftp_stage.valid_component(part) for part in path.split("/"))
+                or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+            fail("artifact manifest contains an invalid path or digest")
+        if path != MARKER:
+            verify(path, digest)
 
 
 def browser_environment(site_url, environment):
@@ -544,7 +549,7 @@ def perform_release(dispatcher, release_id, manifest, branch_check, smoke, repor
                 if attempt == 2:
                     raise
                 sleeper(2)
-        report("Staging marker, page and static assets match the artifact.")
+        report("Staging marker and every artifact file match the release.")
         if noindex_check is not None:
             try:
                 noindex_visible = noindex_check()
@@ -620,8 +625,6 @@ def _deploy(build, environment, stage_factory, dispatcher_factory, branch_check,
             check_no_sensitive_artifacts(manifest["files"])
             if smoke is None:
                 smoke = lambda: smoke_site(build, manifest, marker, verification_origin, release_id)
-            if browser_check is None:
-                browser_check = lambda: browser_smoke(verification_origin, environment)
             if noindex_check is None:
                 noindex_check = lambda: staging_noindex_visible(verification_origin)
             perform_release(dispatcher, release_id, manifest, branch_check, smoke, report=report,

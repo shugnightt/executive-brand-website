@@ -294,42 +294,58 @@ if (cases.some(([url, method, redirected, expected]) => allowed(url, method, red
             path = client.urllib.parse.urlsplit(url).path.lstrip("/") or "index.html"
             visited.append(url)
             return files[path]
-        client.verify_https(client.STAGING_ORIGIN, evidence, getter)
-        self.assertTrue(all(url.startswith("https://staging.olgabelkova.ru/") for url in visited))
-        self.assertTrue(any("images/photo.jpg" in url for url in visited))
-        files["images/photo.jpg"] = b"tampered"
-        with self.assertRaises(client.ClientError): client.verify_https(client.STAGING_ORIGIN, evidence, getter)
+        for origin in (client.STAGING_ORIGIN, client.PRODUCTION_ORIGIN):
+            with self.subTest(origin=origin):
+                visited.clear()
+                client.verify_https(origin, evidence, getter)
+                self.assertTrue(all(url.startswith(origin + "/") for url in visited))
+                self.assertTrue(any("images/photo.jpg" in url for url in visited))
+                files["images/photo.jpg"] = b"tampered"
+                with self.assertRaises(client.ClientError): client.verify_https(origin, evidence, getter)
+                files["images/photo.jpg"] = b"photo"
 
-    def test_browser_failure_triggers_rollback_before_finalization(self):
+    def test_production_https_verification_gates_finalization_and_failure_rolls_back(self):
         marker = {"version": 1, "commit": "a" * 40, "run_id": "123", "run_attempt": "1"}
         evidence = {"version": 1, "release_id": "r123a1", "origin": server.STAGING_ORIGIN,
                     "verification_origin": "http://staging.olgabelkova.ru", "repository": server.REPOSITORY,
                     "workflow_path": server.WORKFLOW_PATH, "marker": marker,
                     "manifest": {"version": 1, "files": {"index.html": "a" * 64, "deploy-version.json": "b" * 64}},
                     "artifact": {"id": 88, "name": "static-site-123-1", "digest": "sha256:" + "c" * 64}}
-        class FakeConnection:
-            def __init__(self): self.calls = []; self.rolled = False
-            def request(self, operation, **_values):
-                self.calls.append(operation)
-                if operation == "inspect": return {"evidence": evidence, "evidence_sha256": "d" * 64}
-                if operation == "prepare": return {"phase": "prepared", "layout": "old_live"}
-                if operation == "activate": return {"phase": "awaiting_verification", "layout": "new_live"}
-                if operation == "rollback": self.rolled = True; return {"phase": "rolled_back", "layout": "old_live"}
-                if operation == "status":
-                    return {"phase": "rolled_back", "layout": "old_live"} if self.rolled else {"phase": "awaiting_verification", "layout": "new_live"}
-                if operation == "cleanup": return {"phase": "cleaned"}
-                raise AssertionError("unexpected operation")
-        connection = FakeConnection(); origins = []
-        def verify_site(origin, _evidence): origins.append(origin)
-        def broken_browser(_node, _cwd): raise client.ClientError("failed browser smoke")
-        with mock.patch.object(client, "check_browser_prerequisites", return_value="node"):
-            with self.assertRaises(client.ClientError):
-                client.promote(connection, "r123a1", "node", ROOT, verify_run=lambda _x: None,
-                               verify_site=verify_site, run_browser=broken_browser, report=lambda _x: None)
-        self.assertEqual(origins, [client.STAGING_ORIGIN, client.STAGING_ORIGIN, client.PRODUCTION_ORIGIN])
-        self.assertTrue(connection.rolled)
-        self.assertNotIn("finalize", connection.calls)
-        self.assertEqual(connection.calls[-3:], ["rollback", "status", "cleanup"])
+        for production_fails in (False, True):
+            with self.subTest(production_fails=production_fails):
+                events = []
+                class FakeConnection:
+                    def __init__(self): self.rolled = False
+                    def request(self, operation, **_values):
+                        events.append(operation)
+                        if operation == "inspect": return {"evidence": evidence, "evidence_sha256": "d" * 64}
+                        if operation == "prepare": return {"phase": "prepared", "layout": "old_live"}
+                        if operation == "activate": return {"phase": "awaiting_verification", "layout": "new_live"}
+                        if operation == "rollback": self.rolled = True; return {"phase": "rolled_back", "layout": "old_live"}
+                        if operation == "status":
+                            return {"phase": "rolled_back", "layout": "old_live"} if self.rolled else {"phase": "awaiting_verification", "layout": "new_live"}
+                        if operation == "finalize": return {"phase": "confirmed"}
+                        if operation == "cleanup": return {"phase": "cleaned"}
+                        raise AssertionError("unexpected operation")
+                connection = FakeConnection()
+                def verify_run(_evidence): events.append("github")
+                def verify_site(origin, _evidence):
+                    events.append(origin)
+                    if origin == client.PRODUCTION_ORIGIN and production_fails:
+                        raise client.ClientError("production content mismatch")
+                if production_fails:
+                    with self.assertRaises(client.ClientError):
+                        client.promote(connection, "r123a1", verify_run=verify_run, verify_site=verify_site, report=lambda _x: None)
+                    self.assertTrue(connection.rolled)
+                    self.assertNotIn("finalize", events)
+                    self.assertEqual(events[-3:], ["rollback", "status", "cleanup"])
+                else:
+                    client.promote(connection, "r123a1", verify_run=verify_run, verify_site=verify_site, report=lambda _x: None)
+                    self.assertLess(events.index(client.PRODUCTION_ORIGIN), events.index("finalize"))
+                    self.assertEqual(events[-2:], ["finalize", "cleanup"])
+                self.assertEqual([event for event in events if event in (client.STAGING_ORIGIN, client.PRODUCTION_ORIGIN)],
+                                 [client.STAGING_ORIGIN, client.STAGING_ORIGIN, client.PRODUCTION_ORIGIN])
+                self.assertLess(events.index("github"), events.index("prepare"))
 
 
 @unittest.skipUnless(sys.platform == "linux", "real file locking and rename exchange require Linux")

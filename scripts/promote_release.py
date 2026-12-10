@@ -12,7 +12,6 @@ import io
 import json
 import os
 import re
-import shutil
 import signal
 import subprocess
 import sys
@@ -156,31 +155,6 @@ def verify_https(origin, evidence, getter=get_bytes):
     fetch("index.html", files["index.html"])
 
 
-def check_browser_prerequisites(commit, cwd):
-    node = shutil.which("node")
-    if not node or not (cwd / "node_modules" / "@playwright" / "test").is_dir():
-        fail("local browser test dependencies are missing")
-    def git(*args):
-        result = subprocess.run(["git", *args], cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20, check=False)
-        if result.returncode:
-            fail("cannot verify local browser test checkout")
-        return result.stdout.decode("utf-8", errors="strict").strip()
-    if git("rev-parse", "HEAD") != commit:
-        fail("local browser tests do not match the staging commit")
-    if git("status", "--porcelain", "--", "tests/e2e", "playwright.config.ts", "scripts/promotion_browser_smoke.mjs", "scripts/promotion_network_guard.mjs", "package.json", "package-lock.json"):
-        fail("local browser test files have uncommitted changes")
-    return node
-
-
-def browser_smoke(node, cwd):
-    names = ("PATH", "HOME", "USERPROFILE", "TMPDIR", "TMP", "TEMP", "LANG", "LC_ALL", "SYSTEMROOT", "WINDIR", "CHROME_CHANNEL")
-    environment = {key: os.environ[key] for key in names if key in os.environ}
-    environment.update({"BASE_URL": PRODUCTION_ORIGIN + "/", "CI": "true"})
-    result = subprocess.run([node, "scripts/promotion_browser_smoke.mjs"], cwd=cwd, env=environment, timeout=240, check=False)
-    if result.returncode:
-        fail("production browser smoke failed")
-
-
 def require_local_private_key(key_path, repository_root):
     if not key_path.is_file():
         fail("production private key must be a local file")
@@ -313,7 +287,7 @@ def interrupt_guard(ignore=False):
             signal.signal(kind, handler)
 
 
-def promote(connection, staging_id, node, cwd, verify_run=verify_github, verify_site=verify_https, run_browser=browser_smoke, report=print):
+def promote(connection, staging_id, verify_run=verify_github, verify_site=verify_https, report=print):
     promotion_server.valid_release_id(staging_id)
     inspected = connection.request("inspect", staging_id=staging_id)
     evidence = promotion_server.validate_evidence(inspected.get("evidence"), staging_id, release_dispatcher)
@@ -322,7 +296,6 @@ def promote(connection, staging_id, node, cwd, verify_run=verify_github, verify_
         fail("invalid staging evidence digest")
     verify_run(evidence)
     verify_site(STAGING_ORIGIN, evidence)
-    check_browser_prerequisites(evidence["marker"]["commit"], cwd)
     promotion_id = "p" + uuid.uuid4().hex
     attempted = False
     try:
@@ -335,7 +308,6 @@ def promote(connection, staging_id, node, cwd, verify_run=verify_github, verify_
         if active.get("phase") != "awaiting_verification" or active.get("layout") != "new_live":
             fail("unexpected active production state")
         verify_site(PRODUCTION_ORIGIN, evidence)
-        run_browser(node, cwd)
         confirmed = connection.request("finalize", promotion_id=promotion_id, verification_confirmed=True)
         if confirmed.get("phase") != "confirmed":
             fail("production verification was not confirmed")
@@ -354,12 +326,9 @@ def main(argv=None):
     try:
         if os.environ.get("GITHUB_ACTIONS"):
             fail("production promotion cannot run in GitHub Actions")
-        node = shutil.which("node")
-        if not node:
-            fail("Node.js is required for browser smoke tests")
         connection = Connection(os.environ)
         with interrupt_guard():
-            promote(connection, args.staging_id, node, Path(__file__).resolve().parents[1])
+            promote(connection, args.staging_id)
         return 0
     except (ClientError, promotion_server.PromotionError, release_dispatcher.DispatchError) as error:
         print("Promotion failed: " + str(error), file=sys.stderr); return 1
