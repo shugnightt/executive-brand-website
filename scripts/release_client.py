@@ -2,9 +2,9 @@
 """Mark and release the CI artifact through a fixed SSH dispatcher.
 
 Deployments must be enabled explicitly in GitHub; the credentials are supplied
-in the job environment.  This client never sends a shell command containing
-credentials, paths, or request data.  The server receives one JSON request on
-stdin of the literal ``release-v1`` command.
+in the job environment. This client never sends a shell command containing
+credentials, paths, or request data. The staging dispatcher receives one JSON
+request on stdin of the literal ``release-staging-v1`` command.
 """
 
 import argparse
@@ -32,6 +32,11 @@ except ImportError:
 
 
 MARKER = "deploy-version.json"
+STAGING_ORIGIN = "https://staging.olgabelkova.ru"
+STAGING_HTTP_ORIGIN = "http://staging.olgabelkova.ru"
+STAGING_COMMAND = "release-staging-v1"
+WORKFLOW_PATH = ".github/workflows/ci.yml"
+EXPECTED_REPOSITORY = "shugnightt/executive-brand-website"
 MAX_REPLY = 4 * 1024 * 1024
 MAX_RESOURCE = 64 * 1024 * 1024
 
@@ -142,6 +147,81 @@ def validate_site_url(value):
     return value.rstrip("/")
 
 
+def require_staging_origin(value):
+    if value != STAGING_ORIGIN:
+        fail("automatic deployment is allowed only for the exact staging HTTPS origin")
+    return value
+
+
+def require_verification_origin(value, allow_http):
+    if value == STAGING_ORIGIN or (allow_http and value == STAGING_HTTP_ORIGIN):
+        return value
+    fail("verification is allowed only on the configured staging origin")
+
+
+def allow_staging_http(environment):
+    value = environment.get("STAGING_ALLOW_HTTP", "false")
+    if value not in ("true", "false"):
+        fail("STAGING_ALLOW_HTTP must be true or false")
+    return value == "true"
+
+
+def choose_verification_origin(allow_http, opener=open_url):
+    """Prefer verified TLS; use only the explicit staging HTTP fallback."""
+    def request(origin):
+        return urllib.request.Request(origin + "/", method="HEAD",
+                                      headers={"Cache-Control": "no-cache", "User-Agent": "website-release-check"})
+
+    try:
+        with opener(request(STAGING_ORIGIN)):
+            return STAGING_ORIGIN
+    except urllib.error.HTTPError as error:
+        # An HTTP response means TLS succeeded; content/redirect errors must not downgrade.
+        error.close()
+        return STAGING_ORIGIN
+    except (urllib.error.URLError, OSError):
+        if not allow_http:
+            fail("staging HTTPS is unavailable and HTTP fallback is disabled")
+
+    try:
+        with opener(request(STAGING_HTTP_ORIGIN)) as response:
+            status = response.status
+            if 300 <= status < 400:
+                fail("staging HTTP redirects; verification cannot continue")
+            return STAGING_HTTP_ORIGIN
+    except urllib.error.HTTPError as error:
+        status = error.code
+        error.close()
+        if 300 <= status < 400:
+            fail("staging HTTP redirects; verification cannot continue")
+        return STAGING_HTTP_ORIGIN
+    except (urllib.error.URLError, OSError):
+        fail("staging HTTP is unavailable")
+
+
+def validate_public_check_origin(value):
+    if value == STAGING_HTTP_ORIGIN:
+        return value
+    return validate_site_url(value)
+
+
+def staging_artifact_metadata(environment, marker):
+    repository = environment.get("GITHUB_REPOSITORY", "")
+    artifact_id = environment.get("DEPLOY_ARTIFACT_ID", "")
+    digest = environment.get("DEPLOY_ARTIFACT_DIGEST", "")
+    if repository != EXPECTED_REPOSITORY:
+        fail("invalid repository identity")
+    if not re.fullmatch(r"[1-9][0-9]{0,24}", artifact_id):
+        fail("invalid GitHub artifact ID")
+    if re.fullmatch(r"[0-9a-f]{64}", digest):
+        digest = "sha256:" + digest
+    if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+        fail("invalid GitHub artifact digest")
+    name = "static-site-" + marker["run_id"] + "-" + marker["run_attempt"]
+    return {"repository": repository, "workflow_path": WORKFLOW_PATH,
+            "artifact": {"id": int(artifact_id), "name": name, "digest": digest}}
+
+
 def fetch_resource(url, opener=open_url):
     request = urllib.request.Request(url, headers={"Cache-Control": "no-cache, no-store",
                                                   "Accept-Encoding": "identity",
@@ -153,6 +233,20 @@ def fetch_resource(url, opener=open_url):
     if len(body) > MAX_RESOURCE:
         fail("site response is too large")
     return body
+
+
+def staging_noindex_visible(origin, opener=open_url):
+    origin = require_verification_origin(origin, True)
+    request = urllib.request.Request(origin + "/", headers={"Cache-Control": "no-cache",
+                                                             "User-Agent": "website-release-check"})
+    try:
+        with opener(request) as response:
+            if response.status != 200:
+                return False
+            values = response.headers.get_all("X-Robots-Tag", [])
+            return any(token.strip().lower() == "noindex" for value in values for token in value.split(","))
+    except (urllib.error.URLError, OSError):
+        return False
 
 
 class AssetFinder(HTMLParser):
@@ -195,7 +289,7 @@ def expected_assets(html, manifest):
 
 
 def smoke_site(build, manifest, marker, site_url, release_id, fetcher=fetch_resource):
-    site = validate_site_url(site_url)
+    site = validate_public_check_origin(site_url)
     files = manifest.get("files", {})
     html = (Path(build) / "index.html").read_bytes()
     if hashlib.sha256(html).hexdigest() != files.get("index.html"):
@@ -221,7 +315,10 @@ def browser_environment(site_url, environment):
     """Pass only the process settings needed by npm and Playwright."""
     allowed = ("PATH", "HOME", "TMPDIR", "TMP", "TEMP", "LANG", "LC_ALL", "SYSTEMROOT", "WINDIR")
     result = {key: environment[key] for key in allowed if key in environment}
-    result["BASE_URL"] = validate_site_url(site_url) + "/"
+    origin = validate_public_check_origin(site_url)
+    result["BASE_URL"] = origin + "/"
+    if origin in (STAGING_ORIGIN, STAGING_HTTP_ORIGIN):
+        result["STAGING_VERIFY_ORIGIN"] = origin
     result["CI"] = "true"
     return result
 
@@ -255,12 +352,12 @@ def browser_smoke(site_url, environment=None):
         code = process.wait(timeout=180)
     except subprocess.TimeoutExpired as error:
         stop_browser_process(process)
-        raise BrowserSmokeError("production browser smoke timed out") from error
+        raise BrowserSmokeError("staging browser smoke timed out") from error
     except BaseException:
         stop_browser_process(process)
         raise
     if code != 0:
-        raise BrowserSmokeError("production browser smoke failed")
+        raise BrowserSmokeError("staging browser smoke failed")
 
 
 @contextlib.contextmanager
@@ -314,7 +411,7 @@ class Dispatcher:
         try:
             channel = self._transport().open_session(timeout=30)
             channel.settimeout(30)
-            channel.exec_command("release-v1")
+            channel.exec_command(STAGING_COMMAND)
             channel.sendall(payload)
             channel.shutdown_write()
             stdout = bytearray()
@@ -425,7 +522,7 @@ def ignore_interruptions():
 
 
 def perform_release(dispatcher, release_id, manifest, branch_check, smoke, report=log, sleeper=time.sleep,
-                    browser_check=None):
+                    browser_check=None, archive_fields=None, noindex_check=None):
     attempted_registration = False
     try:
         # A lost manifest response can still mean the server registered it.
@@ -447,14 +544,25 @@ def perform_release(dispatcher, release_id, manifest, branch_check, smoke, repor
                 if attempt == 2:
                     raise
                 sleeper(2)
-        report("HTTPS marker, page and static assets match the artifact.")
+        report("Staging marker, page and static assets match the artifact.")
+        if noindex_check is not None:
+            try:
+                noindex_visible = noindex_check()
+            except Exception:
+                noindex_visible = False
+            report("Staging noindex header is present." if noindex_visible
+                   else "Warning: staging noindex header was not confirmed.")
         if browser_check is not None:
-            report("Running browser smoke tests against the published HTTPS site.")
+            report("Running browser smoke tests against the staging site.")
             browser_check()
             report("Published site passed the browser smoke tests.")
         finalized = dispatcher.request("finalize", release_id, verification_confirmed=True)
         if finalized.get("phase") != "confirmed":
             fail("release finalization was not confirmed")
+        if archive_fields is not None:
+            archived = dispatcher.request("archive", release_id, **archive_fields)
+            if archived.get("archived") is not True:
+                fail("staging evidence was not archived")
         dispatcher.request("cleanup", release_id)
         report("Release confirmed and transaction cleaned up.")
     except BaseException:
@@ -465,13 +573,19 @@ def perform_release(dispatcher, release_id, manifest, branch_check, smoke, repor
 
 
 def deploy(build, environment, stage_factory=ftp_factory, dispatcher_factory=Dispatcher,
-           branch_check=None, smoke=None, report=log, browser_check=None):
+           branch_check=None, smoke=None, report=log, browser_check=None, origin_selector=None, noindex_check=None):
     with interruption_handlers():
-        _deploy(build, environment, stage_factory, dispatcher_factory, branch_check, smoke, report, browser_check)
+        _deploy(build, environment, stage_factory, dispatcher_factory, branch_check, smoke, report, browser_check,
+                origin_selector, noindex_check)
 
 
-def _deploy(build, environment, stage_factory, dispatcher_factory, branch_check, smoke, report, browser_check):
+def _deploy(build, environment, stage_factory, dispatcher_factory, branch_check, smoke, report, browser_check,
+            origin_selector, noindex_check):
+    # Fail before any network request, SSH connection or FTP operation.
+    require_staging_origin(environment.get("DEPLOY_SITE_URL", ""))
+    allow_http = allow_staging_http(environment)
     release_id, marker = verify_marker(build, environment)
+    archive_fields = staging_artifact_metadata(environment, marker)
     _root, _directories, source_files = ftp_stage.scan_build(build)
     check_no_sensitive_artifacts(source_files)
     if branch_check is None:
@@ -484,27 +598,36 @@ def _deploy(build, environment, stage_factory, dispatcher_factory, branch_check,
     control_settings = dict(settings)
     control_settings["DEPLOY_SSH_PRIVATE_KEY"] = control_key
     control_settings["DEPLOY_SSH_KEY_PASSPHRASE"] = environment.get("DEPLOY_CONTROL_SSH_KEY_PASSPHRASE") or None
-    site_url = validate_site_url(environment.get("DEPLOY_SITE_URL", ""))
-    with tempfile.TemporaryDirectory(prefix="website-release-") as temp:
-        manifest_path = Path(temp) / "manifest.json"
-        report("Uploading the artifact to a new staging directory.")
-        with stage_factory(settings) as ftp:
-            result = ftp_stage.stage_build(build, manifest_path, release_id, ftp)
-        if result["stage_id"] != release_id:
-            fail("invalid staging result")
-        with manifest_path.open(encoding="utf-8") as source:
-            manifest = json.load(source)
-        check_no_sensitive_artifacts(manifest["files"])
-        if smoke is None:
-            smoke = lambda: smoke_site(build, manifest, marker, site_url, release_id)
-        if browser_check is None:
-            browser_check = lambda: browser_smoke(site_url, environment)
-        dispatcher = dispatcher_factory(control_settings)
-        try:
+    dispatcher = dispatcher_factory(control_settings)
+    try:
+        identity = dispatcher.request("identify", release_id)
+        if (identity.get("scope") != "staging" or identity.get("origin") != STAGING_ORIGIN
+                or identity.get("protocol") != 1):
+            fail("server did not confirm the staging-only dispatcher")
+        selector = origin_selector or choose_verification_origin
+        verification_origin = require_verification_origin(selector(allow_http), allow_http)
+        archive_fields["verification_origin"] = verification_origin
+        report("Staging verification origin: " + verification_origin)
+        with tempfile.TemporaryDirectory(prefix="website-release-") as temp:
+            manifest_path = Path(temp) / "manifest.json"
+            report("Uploading the artifact to a new staging directory.")
+            with stage_factory(settings) as ftp:
+                result = ftp_stage.stage_build(build, manifest_path, release_id, ftp)
+            if result["stage_id"] != release_id:
+                fail("invalid staging result")
+            with manifest_path.open(encoding="utf-8") as source:
+                manifest = json.load(source)
+            check_no_sensitive_artifacts(manifest["files"])
+            if smoke is None:
+                smoke = lambda: smoke_site(build, manifest, marker, verification_origin, release_id)
+            if browser_check is None:
+                browser_check = lambda: browser_smoke(verification_origin, environment)
+            if noindex_check is None:
+                noindex_check = lambda: staging_noindex_visible(verification_origin)
             perform_release(dispatcher, release_id, manifest, branch_check, smoke, report=report,
-                            browser_check=browser_check)
-        finally:
-            dispatcher.close()
+                            browser_check=browser_check, archive_fields=archive_fields, noindex_check=noindex_check)
+    finally:
+        dispatcher.close()
 
 
 def main(argv=None):

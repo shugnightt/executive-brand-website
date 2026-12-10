@@ -7,18 +7,21 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import urllib.error
 import urllib.parse
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
-from scripts import ftp_relay_client, ftp_stage, release_client, release_dispatcher, release_transaction
+from scripts import (ftp_relay_client, ftp_stage, release_client, release_dispatcher, release_transaction,
+                     staging_release_dispatcher)
 
 
 IDENTITY = {
     "GITHUB_SHA": "a" * 40,
     "GITHUB_RUN_ID": "123",
     "GITHUB_RUN_ATTEMPT": "2",
-    "GITHUB_REPOSITORY": "owner/repository",
+    "GITHUB_REPOSITORY": release_client.EXPECTED_REPOSITORY,
     "DEPLOY_GITHUB_TOKEN": "private-test-token",
 }
 
@@ -26,6 +29,7 @@ IDENTITY = {
 class FakeDispatcher:
     def __init__(self):
         self.calls = []
+        self.payloads = []
         self.phase = "none"
         self.layout = "none"
         self.fail_after = set()
@@ -34,6 +38,11 @@ class FakeDispatcher:
 
     def request(self, operation, release_id, **fields):
         self.calls.append(operation)
+        self.payloads.append((operation, fields))
+        if operation == "identify":
+            return {"id": release_id, "scope": "staging", "origin": release_client.STAGING_ORIGIN, "protocol": 1}
+        if operation == "archive":
+            return {"id": release_id, "archived": True}
         if operation == "prepare":
             self.phase, self.layout = "prepared", "old_live"
         elif operation == "activate":
@@ -133,7 +142,7 @@ class ReleaseTests(unittest.TestCase):
                                        lambda: events.append("branch"), lambda: events.append("smoke"),
                                        report=events.append, sleeper=lambda _: None)
         self.assertEqual(self.dispatcher.calls, ["manifest", "prepare", "activate", "finalize", "cleanup"])
-        self.assertLess(events.index("smoke"), events.index("HTTPS marker, page and static assets match the artifact."))
+        self.assertLess(events.index("smoke"), events.index("Staging marker, page and static assets match the artifact."))
         self.assertEqual(self.dispatcher.phase, "none")
 
     def test_browser_smoke_failure_rolls_back_before_finalize(self):
@@ -146,6 +155,14 @@ class ReleaseTests(unittest.TestCase):
                                            browser_check=browser_failure)
         self.assertIn("rollback", self.dispatcher.calls)
         self.assertNotIn("finalize", self.dispatcher.calls)
+
+    def test_missing_noindex_header_is_reported_without_blocking_staging(self):
+        reports = []
+        release_client.perform_release(self.dispatcher, "r123a2", {"files": {}}, lambda: None,
+                                       lambda: None, report=reports.append, sleeper=lambda _: None,
+                                       noindex_check=lambda: False)
+        self.assertIn("finalize", self.dispatcher.calls)
+        self.assertIn("Warning: staging noindex header was not confirmed.", reports)
 
     def test_failed_smoke_rolls_back_without_finalizing(self):
         def broken():
@@ -275,6 +292,58 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(release_client.ReleaseClientError):
             release_client.validate_site_url("https://user:password@example.test")
 
+    def test_bad_content_after_working_https_never_falls_back_to_http(self):
+        marker, manifest = self.marked_manifest()
+        probe_urls, content_urls = [], []
+
+        def opener(request):
+            probe_urls.append(request.full_url)
+            return contextlib.nullcontext(object())
+
+        def fetch(url):
+            content_urls.append(url)
+            if urllib.parse.urlsplit(url).path.endswith(release_client.MARKER):
+                return (self.build / release_client.MARKER).read_bytes()
+            return b"wrong page"
+
+        origin = release_client.choose_verification_origin(True, opener)
+        with self.assertRaises(release_client.ReleaseClientError):
+            release_client.smoke_site(self.build, manifest, marker, origin, "r123a2", fetch)
+        self.assertEqual(probe_urls, [release_client.STAGING_ORIGIN + "/"])
+        self.assertTrue(all(url.startswith(release_client.STAGING_ORIGIN + "/") for url in content_urls))
+
+    def test_deploy_refuses_every_other_origin_before_any_network_or_ftp(self):
+        invalid_origins = ["", "https://olgabelkova.ru", "http://staging.olgabelkova.ru",
+                           "https://staging.olgabelkova.ru/", "https://staging.olgabelkova.ru:443",
+                           "https://staging.olgabelkova.ru.evil.example", "https://another.example"]
+        for origin in invalid_origins:
+            with self.subTest(origin=origin):
+                branch_check, stage_factory, dispatcher_factory = mock.Mock(), mock.Mock(), mock.Mock()
+                environment = dict(IDENTITY, DEPLOY_SITE_URL=origin)
+                with mock.patch.object(release_client, "open_url") as network, \
+                     mock.patch.object(ftp_stage, "connect_ssh") as ssh:
+                    with self.assertRaises(release_client.ReleaseClientError):
+                        release_client.deploy(self.build, environment, stage_factory=stage_factory,
+                                              dispatcher_factory=dispatcher_factory, branch_check=branch_check)
+                branch_check.assert_not_called()
+                stage_factory.assert_not_called()
+                dispatcher_factory.assert_not_called()
+                network.assert_not_called()
+                ssh.assert_not_called()
+
+    def test_exact_staging_origin_is_allowed(self):
+        origin = "https://staging.olgabelkova.ru"
+        self.assertEqual(release_client.require_staging_origin(origin), origin)
+
+    def test_artifact_metadata_is_derived_from_this_run(self):
+        marker = release_client.run_identity(IDENTITY)[1]
+        environment = dict(IDENTITY, DEPLOY_ARTIFACT_ID="42", DEPLOY_ARTIFACT_DIGEST="b" * 64)
+        data = release_client.staging_artifact_metadata(environment, marker)
+        self.assertEqual(data["artifact"], {"id": 42, "name": "static-site-123-2", "digest": "sha256:" + "b" * 64})
+        for field in ("DEPLOY_ARTIFACT_ID", "DEPLOY_ARTIFACT_DIGEST"):
+            with self.subTest(field=field), self.assertRaises(release_client.ReleaseClientError):
+                release_client.staging_artifact_metadata(dict(environment, **{field: ""}), marker)
+
     def test_branch_check_uses_github_api_and_refuses_stale_sha(self):
         seen = []
 
@@ -284,7 +353,7 @@ class ReleaseTests(unittest.TestCase):
 
         with self.assertRaises(release_client.ReleaseClientError):
             release_client.require_current_develop(IDENTITY, opener)
-        self.assertEqual(seen[0].full_url, "https://api.github.com/repos/owner/repository/git/ref/heads/develop")
+        self.assertEqual(seen[0].full_url, "https://api.github.com/repos/" + release_client.EXPECTED_REPOSITORY + "/git/ref/heads/develop")
         self.assertNotIn(IDENTITY["DEPLOY_GITHUB_TOKEN"], seen[0].full_url)
 
     def test_end_to_end_orchestration_with_injected_offline_ftp(self):
@@ -294,7 +363,8 @@ class ReleaseTests(unittest.TestCase):
         environment = dict(IDENTITY, DEPLOY_SSH_HOST="host.example", DEPLOY_SSH_USER="user",
                            DEPLOY_SSH_PRIVATE_KEY="ftp-key", DEPLOY_SSH_HOST_KEY="ssh-ed25519 AA==",
                            DEPLOY_FTP_USER="ftp-user", DEPLOY_FTP_PASSWORD="private-password",
-                           DEPLOY_CONTROL_SSH_PRIVATE_KEY="control-key", DEPLOY_SITE_URL="https://example.test")
+                           DEPLOY_CONTROL_SSH_PRIVATE_KEY="control-key", DEPLOY_SITE_URL=release_client.STAGING_ORIGIN,
+                           DEPLOY_ARTIFACT_ID="42", DEPLOY_ARTIFACT_DIGEST="b" * 64)
         branches, smokes, browsers, reports = [], [], [], []
 
         @contextlib.contextmanager
@@ -308,23 +378,70 @@ class ReleaseTests(unittest.TestCase):
 
         release_client.deploy(self.build, environment, stage_factory, dispatcher_factory,
                               lambda: branches.append("checked"), lambda: smokes.append("checked"), reports.append,
-                              browser_check=lambda: browsers.append("checked"))
+                              browser_check=lambda: browsers.append("checked"),
+                              origin_selector=lambda _allow: release_client.STAGING_ORIGIN,
+                              noindex_check=lambda: True)
         self.assertEqual(len(branches), 2)
         self.assertEqual(smokes, ["checked"])
         self.assertEqual(browsers, ["checked"])
+        self.assertEqual(dispatcher.calls, ["identify", "manifest", "prepare", "activate", "finalize", "archive", "cleanup"])
+        archived = dict(dispatcher.payloads)["archive"]
+        self.assertEqual(archived["verification_origin"], release_client.STAGING_ORIGIN)
         self.assertIn(".deploy-stage-r123a2/index.html", ftp.files)
         self.assertTrue(dispatcher.closed)
         self.assertNotIn("private-password", " ".join(reports))
+
+    def test_explicit_http_fallback_reaches_only_staging_and_is_archived(self):
+        release_client.create_marker(self.build, IDENTITY)
+        ftp, dispatcher = DummyFTP(), self.dispatcher
+        environment = dict(IDENTITY, DEPLOY_SSH_HOST="host.example", DEPLOY_SSH_USER="user",
+                           DEPLOY_SSH_PRIVATE_KEY="ftp-key", DEPLOY_SSH_HOST_KEY="ssh-ed25519 AA==",
+                           DEPLOY_FTP_USER="ftp-user", DEPLOY_FTP_PASSWORD="private-password",
+                           DEPLOY_CONTROL_SSH_PRIVATE_KEY="control-key", DEPLOY_SITE_URL=release_client.STAGING_ORIGIN,
+                           DEPLOY_ARTIFACT_ID="42", DEPLOY_ARTIFACT_DIGEST="b" * 64, STAGING_ALLOW_HTTP="true")
+
+        @contextlib.contextmanager
+        def stage_factory(_settings):
+            yield ftp
+
+        with mock.patch.object(release_client, "smoke_site") as smoke, \
+             mock.patch.object(release_client, "browser_smoke") as browser:
+            release_client.deploy(self.build, environment, stage_factory, lambda _: dispatcher,
+                                  branch_check=lambda: None, report=lambda _: None,
+                                  origin_selector=lambda allow: release_client.STAGING_HTTP_ORIGIN if allow else "",
+                                  noindex_check=lambda: True)
+        self.assertEqual(smoke.call_args.args[3], release_client.STAGING_HTTP_ORIGIN)
+        self.assertEqual(browser.call_args.args[0], release_client.STAGING_HTTP_ORIGIN)
+        self.assertEqual(dict(dispatcher.payloads)["archive"]["verification_origin"], release_client.STAGING_HTTP_ORIGIN)
 
     def test_private_artifact_is_refused_before_network_or_ftp(self):
         release_client.create_marker(self.build, IDENTITY)
         (self.build / ".env.secrets").write_text("private", encoding="utf-8")
         branch_check = mock.Mock()
         stage_factory = mock.Mock()
+        environment = dict(IDENTITY, DEPLOY_SITE_URL=release_client.STAGING_ORIGIN,
+                           DEPLOY_ARTIFACT_ID="42", DEPLOY_ARTIFACT_DIGEST="b" * 64)
         with self.assertRaises((release_client.ReleaseClientError, ftp_stage.StageError)):
-            release_client.deploy(self.build, IDENTITY, stage_factory=stage_factory, branch_check=branch_check)
+            release_client.deploy(self.build, environment, stage_factory=stage_factory, branch_check=branch_check)
         branch_check.assert_not_called()
         stage_factory.assert_not_called()
+
+    def test_unverified_or_production_dispatcher_stops_before_ftp(self):
+        release_client.create_marker(self.build, IDENTITY)
+        environment = dict(IDENTITY, DEPLOY_SSH_HOST="host.example", DEPLOY_SSH_USER="user",
+                           DEPLOY_SSH_PRIVATE_KEY="ftp-key", DEPLOY_SSH_HOST_KEY="ssh-ed25519 AA==",
+                           DEPLOY_FTP_USER="ftp-user", DEPLOY_FTP_PASSWORD="private-password",
+                           DEPLOY_CONTROL_SSH_PRIVATE_KEY="control-key", DEPLOY_SITE_URL=release_client.STAGING_ORIGIN,
+                           DEPLOY_ARTIFACT_ID="42", DEPLOY_ARTIFACT_DIGEST="b" * 64)
+        stage_factory = mock.Mock()
+        dispatcher = mock.Mock()
+        dispatcher.request.return_value = {"id": "r123a2", "scope": "production", "origin": "https://olgabelkova.ru", "protocol": 1}
+        with self.assertRaises(release_client.ReleaseClientError):
+            release_client.deploy(self.build, environment, stage_factory=stage_factory,
+                                  dispatcher_factory=lambda _: dispatcher, branch_check=lambda: None)
+        stage_factory.assert_not_called()
+        dispatcher.request.assert_called_once_with("identify", "r123a2")
+        dispatcher.close.assert_called_once()
 
 
 class BrowserSmokeTests(unittest.TestCase):
@@ -341,6 +458,14 @@ class BrowserSmokeTests(unittest.TestCase):
         self.assertEqual(passed, {"PATH": "fake-path", "HOME": "fake-home",
                                   "BASE_URL": "https://example.test/", "CI": "true"})
         process.wait.assert_called_once_with(timeout=180)
+
+    def test_browser_allows_http_only_for_the_exact_staging_origin(self):
+        environment = release_client.browser_environment(release_client.STAGING_HTTP_ORIGIN, {"PATH": "x"})
+        self.assertEqual(environment["BASE_URL"], release_client.STAGING_HTTP_ORIGIN + "/")
+        self.assertEqual(environment["STAGING_VERIFY_ORIGIN"], release_client.STAGING_HTTP_ORIGIN)
+        for origin in ("http://olgabelkova.ru", "http://other.example", "http://staging.olgabelkova.ru/"):
+            with self.subTest(origin=origin), self.assertRaises(release_client.ReleaseClientError):
+                release_client.browser_environment(origin, {"PATH": "x"})
 
     def test_browser_timeout_stops_process_and_fails(self):
         process = mock.Mock()
@@ -366,6 +491,106 @@ class BrowserSmokeTests(unittest.TestCase):
             with self.assertRaises(release_client.ReleaseInterrupted):
                 release_client.browser_smoke("https://example.test", {"PATH": "fake-path"})
         stop.assert_called_once_with(process)
+
+
+class StagingHTTPFallbackTests(unittest.TestCase):
+    class Response:
+        def __init__(self, status):
+            self.status = status
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            pass
+
+    def test_https_is_always_preferred_when_tls_works(self):
+        requests = []
+
+        def opener(request):
+            requests.append(request)
+            return self.Response(200)
+
+        self.assertEqual(release_client.choose_verification_origin(True, opener), release_client.STAGING_ORIGIN)
+        self.assertEqual([request.full_url for request in requests], [release_client.STAGING_ORIGIN + "/"])
+        self.assertEqual(requests[0].get_method(), "HEAD")
+        self.assertNotIn("authorization", {name.lower() for name, _ in requests[0].header_items()})
+
+    def test_http_fallback_requires_explicit_opt_in(self):
+        requests = []
+
+        def opener(request):
+            requests.append(request.full_url)
+            if request.full_url.startswith("https:"):
+                raise urllib.error.URLError("certificate unavailable")
+            return self.Response(200)
+
+        with self.assertRaises(release_client.ReleaseClientError):
+            release_client.choose_verification_origin(False, opener)
+        self.assertEqual(requests, [release_client.STAGING_ORIGIN + "/"])
+        requests.clear()
+        self.assertEqual(release_client.choose_verification_origin(True, opener), release_client.STAGING_HTTP_ORIGIN)
+        self.assertEqual(requests, [release_client.STAGING_ORIGIN + "/", release_client.STAGING_HTTP_ORIGIN + "/"])
+
+    def test_https_http_error_or_redirect_never_causes_downgrade(self):
+        for status in (301, 404, 500):
+            requests = []
+
+            def opener(request):
+                requests.append(request.full_url)
+                raise urllib.error.HTTPError(request.full_url, status, "response", {}, io.BytesIO())
+
+            with self.subTest(status=status):
+                self.assertEqual(release_client.choose_verification_origin(True, opener), release_client.STAGING_ORIGIN)
+                self.assertEqual(requests, [release_client.STAGING_ORIGIN + "/"])
+
+    def test_http_redirect_fails_closed(self):
+        requests = []
+
+        def opener(request):
+            requests.append(request.full_url)
+            if request.full_url.startswith("https:"):
+                raise urllib.error.URLError("certificate unavailable")
+            raise urllib.error.HTTPError(request.full_url, 301, "redirect", {}, io.BytesIO())
+
+        with self.assertRaises(release_client.ReleaseClientError):
+            release_client.choose_verification_origin(True, opener)
+        self.assertEqual(requests, [release_client.STAGING_ORIGIN + "/", release_client.STAGING_HTTP_ORIGIN + "/"])
+
+    def test_no_production_or_unapproved_http_origin_can_be_selected(self):
+        for origin, allow in (("https://olgabelkova.ru", True), ("http://olgabelkova.ru", True),
+                              (release_client.STAGING_HTTP_ORIGIN, False), ("http://other.example", True)):
+            with self.subTest(origin=origin, allow=allow), self.assertRaises(release_client.ReleaseClientError):
+                release_client.require_verification_origin(origin, allow)
+        with self.assertRaises(release_client.ReleaseClientError):
+            release_client.allow_staging_http({"STAGING_ALLOW_HTTP": "yes"})
+
+    def test_noindex_check_reads_only_staging_and_handles_absence(self):
+        class Headers:
+            def __init__(self, value):
+                self.value = value
+
+            def get_all(self, _key, _default):
+                return self.value
+
+        response = self.Response(200)
+        response.headers = Headers(["noindex, nofollow"])
+        requests = []
+
+        def opener(request):
+            requests.append(request)
+            return response
+
+        self.assertTrue(release_client.staging_noindex_visible(release_client.STAGING_HTTP_ORIGIN, opener))
+        self.assertEqual(requests[0].full_url, release_client.STAGING_HTTP_ORIGIN + "/")
+        self.assertEqual(requests[0].get_method(), "GET")
+        self.assertNotIn("authorization", {name.lower() for name, _ in requests[0].header_items()})
+        response.headers = Headers([])
+        self.assertFalse(release_client.staging_noindex_visible(release_client.STAGING_HTTP_ORIGIN, opener))
+        response.headers = Headers(["googlebot: noindex"])
+        self.assertFalse(release_client.staging_noindex_visible(release_client.STAGING_HTTP_ORIGIN, opener))
+        with self.assertRaises(release_client.ReleaseClientError):
+            release_client.staging_noindex_visible("http://olgabelkova.ru", opener)
 
 
 class RelayFactoryTests(unittest.TestCase):
@@ -416,7 +641,8 @@ class OfflineComponentIntegrationTests(unittest.TestCase):
         self.stage = self.site / ".deploy-stage-r123a2"
         self.stage.mkdir()
         (self.stage / "index.html").write_bytes(b"new page")
-        (self.stage / "deploy-version.json").write_bytes(b"{}")
+        marker = release_client.run_identity(IDENTITY)[1]
+        (self.stage / "deploy-version.json").write_text(json.dumps(marker, sort_keys=True) + "\n", encoding="utf-8")
         (self.stage / "_next" / "static").mkdir(parents=True)
         (self.stage / "_next" / "static" / "new.js").write_bytes(b"new asset")
         policy = {"managed_roots": ["index.html", "_next", "deploy-version.json"],
@@ -456,6 +682,20 @@ class OfflineComponentIntegrationTests(unittest.TestCase):
                 return server.dispatch({"op": operation, "id": release_id, **fields})
 
         self.dispatcher = Adapter()
+        release_module = SimpleNamespace(
+            Release=lambda site, control: release_transaction.Release(site, control, fake_exchange, fake_lock),
+            verify_live_artifact=release_transaction.verify_live_artifact,
+        )
+        stage_server = staging_release_dispatcher.StagingDispatcher(
+            self.site, self.control, release_client.EXPECTED_REPOSITORY, release_module,
+            fake_lock, fake_publish, lambda path, require_private=False: Path(path).resolve(strict=True), fake_remove,
+        )
+
+        class StageAdapter:
+            def request(_self, operation, release_id, **fields):
+                return stage_server.dispatch({"op": operation, "id": release_id, **fields})
+
+        self.stage_dispatcher = StageAdapter()
 
     def test_components_confirm_release_and_clean_up_staging(self):
         def smoke():
@@ -480,6 +720,20 @@ class OfflineComponentIntegrationTests(unittest.TestCase):
         self.assertEqual((self.public / "index.html").read_bytes(), b"old page")
         self.assertEqual((self.public / "_next" / "static" / "old.js").read_bytes(), b"old asset")
         self.assertFalse(self.stage.exists())
+        self.assertFalse((self.control / "release-state.json").exists())
+
+    def test_confirmed_staging_archives_manifest_before_cleanup(self):
+        artifact = {"id": 42, "name": "static-site-123-2", "digest": "sha256:" + "b" * 64}
+        archive = {"repository": release_client.EXPECTED_REPOSITORY, "workflow_path": release_client.WORKFLOW_PATH,
+                   "artifact": artifact, "verification_origin": release_client.STAGING_HTTP_ORIGIN}
+        release_client.perform_release(self.stage_dispatcher, "r123a2", self.manifest, lambda: None, lambda: None,
+                                       report=lambda _: None, sleeper=lambda _: None, archive_fields=archive)
+        evidence = json.loads((self.control / "evidence" / "r123a2.json").read_text(encoding="utf-8"))
+        self.assertEqual(evidence["manifest"], self.manifest)
+        self.assertEqual(evidence["artifact"], artifact)
+        self.assertEqual(evidence["verification_origin"], release_client.STAGING_HTTP_ORIGIN)
+        self.assertFalse(self.stage.exists())
+        self.assertFalse((self.control / "artifact-manifest-r123a2.json").exists())
         self.assertFalse((self.control / "release-state.json").exists())
 
 
@@ -543,7 +797,7 @@ class DispatcherTests(unittest.TestCase):
         dispatcher = self.client(channel)
         result = dispatcher.request("manifest", "r123a2", manifest={"files": {"index.html": "a" * 64}})
         self.assertEqual(result["phase"], "prepared")
-        self.assertEqual(channel.commands, ["release-v1"])
+        self.assertEqual(channel.commands, ["release-staging-v1"])
         self.assertEqual(json.loads(channel.input)["op"], "manifest")
         self.assertNotIn(b"do-not-print", channel.input)
         self.assertTrue(channel.closed)

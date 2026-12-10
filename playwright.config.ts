@@ -14,7 +14,10 @@ export default defineConfig({
     channel: process.env.CHROME_CHANNEL,
     trace: "retain-on-failure",
     headless: true,
-    contextOptions: { reducedMotion: "reduce" },
+    contextOptions: {
+      reducedMotion: "reduce",
+      ...(process.env.STAGING_VERIFY_ORIGIN ? { serviceWorkers: "block" as const } : {}),
+    },
     viewport: { width: 1440, height: 900 },
   },
   projects: [

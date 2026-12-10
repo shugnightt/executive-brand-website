@@ -1,4 +1,31 @@
 import { test, expect } from "@playwright/test";
+import { forwardStagingRequest } from "./staging-network";
+
+let blockedStagingRequests = 0;
+
+test.beforeEach(async ({ context }) => {
+  blockedStagingRequests = 0;
+  const origin = process.env.STAGING_VERIFY_ORIGIN;
+  if (!origin) return;
+  if (!["https://staging.olgabelkova.ru", "http://staging.olgabelkova.ru"].includes(origin)) {
+    throw new Error("Invalid staging browser origin");
+  }
+  await context.route("**/*", async (route) => {
+    if (!await forwardStagingRequest(route, origin)) {
+      blockedStagingRequests += 1;
+    }
+  });
+  await context.routeWebSocket("**/*", async (socket) => {
+    blockedStagingRequests += 1;
+    await socket.close();
+  });
+});
+
+test.afterEach(() => {
+  if (process.env.STAGING_VERIFY_ORIGIN) {
+    expect(blockedStagingRequests, "staging verification cannot follow redirects or contact other origins").toBe(0);
+  }
+});
 
 test.describe("site smoke", () => {
   test("renders all sections and the page heading", async ({ page }) => {

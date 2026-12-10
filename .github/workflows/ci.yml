@@ -9,7 +9,11 @@ permissions:
 
 jobs:
   build-test:
+    name: build-test
     runs-on: ubuntu-latest
+    outputs:
+      artifact_id: ${{ steps.site_artifact.outputs.artifact-id }}
+      artifact_digest: ${{ steps.site_artifact.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,9 +53,10 @@ jobs:
         run: python scripts/release_client.py mark --build out
 
       - name: Upload tested static artifact
+        id: site_artifact
         uses: actions/upload-artifact@v7
         with:
-          name: static-site-out
+          name: static-site-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/
           include-hidden-files: true
           if-no-files-found: error
@@ -66,7 +71,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  deploy:
+  deploy-staging:
+    name: deploy-staging
     needs: build-test
     if: ${{ vars.CD_ENABLED == 'true' }}
     runs-on: ubuntu-latest
@@ -100,7 +106,7 @@ jobs:
       - name: Download the artifact verified by CI
         uses: actions/download-artifact@v7
         with:
-          name: static-site-out
+          name: static-site-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/
 
       - name: Stage, activate and verify release
@@ -113,6 +119,9 @@ jobs:
           DEPLOY_FTP_USER: ${{ secrets.DEPLOY_FTP_USER }}
           DEPLOY_FTP_PASSWORD: ${{ secrets.DEPLOY_FTP_PASSWORD }}
           DEPLOY_CONTROL_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_CONTROL_SSH_PRIVATE_KEY }}
-          DEPLOY_SITE_URL: ${{ vars.DEPLOY_SITE_URL }}
+          DEPLOY_SITE_URL: https://staging.olgabelkova.ru
+          STAGING_ALLOW_HTTP: 'false'
+          DEPLOY_ARTIFACT_ID: ${{ needs.build-test.outputs.artifact_id }}
+          DEPLOY_ARTIFACT_DIGEST: ${{ needs.build-test.outputs.artifact_digest }}
           DEPLOY_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: exec python scripts/release_client.py deploy --build out
