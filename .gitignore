@@ -36,6 +36,10 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# Local reference material
+/assets/source/olga-belkova-cv.pdf
+/public/olga-belkova-cv.pdf
+
 # vercel
 .vercel
 

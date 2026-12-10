@@ -2,8 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, ai]
-  pull_request:
+    branches: [develop]
 
 jobs:
   build-test:
