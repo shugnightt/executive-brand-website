@@ -1,13 +1,32 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { awards } from "../../content/awards";
 import { directions } from "../../content/directions";
 import { achievements, workDirections } from "../../content/experience";
+import { cities } from "../../content/international";
 import { profileMetrics } from "../../content/profile";
 import { projects, type ProjectKey } from "../../content/projects";
 import { siteImages, targetRoles } from "../../content/site";
 
 const projectKeys: readonly ProjectKey[] = ["ai", "fantasy", "generations", "composers", "ramonas"];
+const projectImages: Record<ProjectKey, string> = {
+  ai: "/images/ai-simulator.jpg",
+  fantasy: "/images/era-of-science-fiction.png",
+  generations: "/images/unity-of-generations.png",
+  composers: "/images/composers-for-children.png",
+  ramonas: "/images/ramonas-ex.png",
+};
+const cityImages = [
+  "/images/Moscow.jpg",
+  "/images/tokyo.jpg",
+  "/images/belgrade.jpg",
+  "/images/podgorica.jpg",
+  "/images/sofia.jpg",
+  "/images/nicosia.jpg",
+];
 
 describe("content/data integrity", () => {
   it("directions are four, uniquely numbered, with non-empty title/text", () => {
@@ -58,15 +77,37 @@ describe("content/data integrity", () => {
     });
   });
 
-  it("siteImages expose the hero and every project media with alt", () => {
-    expect(siteImages.hero?.desktop).toBe("/images/Profile.webp");
+  it("siteImages expose the approved hero and project images for both screen sizes", () => {
+    expect(siteImages.hero?.desktop).toBe("/images/Profile.jpg");
+    expect(siteImages.hero?.mobile).toBe(siteImages.hero?.desktop);
     expect(siteImages.hero?.alt.trim()).not.toBe("");
     projectKeys.forEach((key) => {
       const media = siteImages.projects?.[key];
       expect(media).toBeDefined();
-      expect(media?.desktop).toMatch(/\.webp$/);
+      expect(media?.desktop).toBe(projectImages[key]);
+      expect(media?.mobile).toBe(media?.desktop);
       expect(media?.alt.trim()).not.toBe("");
     });
+  });
+
+  it("city images use the approved originals and retain descriptions and positions", () => {
+    expect(cities.map((city) => city.image.src)).toEqual(cityImages);
+    cities.forEach(({ image }) => {
+      expect(image.alt.trim()).not.toBe("");
+      expect(image.position.trim()).not.toBe("");
+    });
+  });
+
+  it("published photographs are byte-identical to their approved originals", () => {
+    const urls = ["/images/Profile.jpg", ...Object.values(projectImages), ...cityImages];
+    expect(new Set(urls).size).toBe(12);
+    for (const url of urls) {
+      const filename = url.slice("/images/".length);
+      const digest = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
+      const original = join(process.cwd(), "assets", "originals", filename);
+      const published = join(process.cwd(), "public", "images", filename);
+      expect(digest(published), filename).toBe(digest(original));
+    }
   });
 
   it("targetRoles are six unique non-empty role names", () => {

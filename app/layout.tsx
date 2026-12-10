@@ -25,9 +25,9 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/images/Profile.webp",
-        width: 1920,
-        height: 2560,
+        url: "/images/Profile.jpg",
+        width: 3000,
+        height: 4000,
         alt: "Ольга Белкова",
       },
     ],
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     title: "Ольга Белкова — стратегические проекты и развитие",
     description:
       "Стратегия, ESG, человеческий капитал, молодёжная политика и общественно значимые проекты.",
-    images: ["/images/Profile.webp"],
+    images: ["/images/Profile.jpg"],
   },
 };
 
@@ -64,7 +64,7 @@ export default function RootLayout({
               "@type": "Person",
               name: "Ольга Белкова",
               url: siteUrl.toString(),
-              image: new URL("/images/Profile.webp", siteUrl).toString(),
+              image: new URL("/images/Profile.jpg", siteUrl).toString(),
               jobTitle: "Директор по развитию",
               worksFor: { "@type": "Organization", name: "Executive brand" },
             }),

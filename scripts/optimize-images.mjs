@@ -3,9 +3,11 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";
 
 /**
- * Generate WebP renditions from approved originals.
+ * Generate optional WebP renditions from approved originals.
  *
- * - Source photos live in assets/originals/ (never published).
+ * - Source photos live in assets/originals/. The current site uses unchanged
+ *   copies of these originals from public/images/; generating WebP does not
+ *   change those active references.
  * - Output goes to public/images/<stem>.webp (desktop) and, for hero and
  *   projects, public/images/<stem>-mobile.webp.
  * - Every rendition keeps the source aspect ratio (width-only scaling);
