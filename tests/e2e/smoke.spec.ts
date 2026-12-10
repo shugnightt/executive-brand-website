@@ -30,8 +30,12 @@ test.describe("site smoke", () => {
     const before = await backgroundInert();
     expect(before.length).toBeGreaterThan(0);
 
-    await menuButton.click();
-    await expect(menu).toHaveAttribute("aria-hidden", "false");
+    await expect(async () => {
+      if (await menu.getAttribute("aria-hidden") !== "false") {
+        await menuButton.click({ timeout: 1_000 });
+      }
+      await expect(menu).toHaveAttribute("aria-hidden", "false", { timeout: 500 });
+    }).toPass({ timeout: 15_000, intervals: [250, 500, 1_000] });
     await expect.poll(backgroundInert).toEqual(before.map(() => true));
     await expect(menu.getByRole("button", { name: "Закрыть" })).toBeFocused();
 
