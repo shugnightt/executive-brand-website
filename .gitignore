@@ -19,6 +19,10 @@
 
 .doaid/
 
+# Python deployment checks
+__pycache__/
+*.py[cod]
+
 # next.js
 /.next/
 /out/
